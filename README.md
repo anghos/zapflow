@@ -346,6 +346,7 @@ zap.sh -cmd -quickurl https://seu-dominio.com.br -quickout relatorio.json
 
 ## Documentação relacionada
 
+- [Manual de desenvolvimento](./docs/MANUAL-DESENVOLVIMENTO.md)
 - [Termos de Uso](./TERMOS-DE-USO.md)
 - [Método da Consulta](./CONSULT-METHOD.md)
 - [Consulta 2.0](./docs/CONSULTA-2.0.md)

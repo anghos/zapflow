@@ -1,12 +1,12 @@
 /**
  * Issue #46 — modelos novos da OpenAI (GPT-6 etc.) precisam de max_completion_tokens.
  * Executar isolado em memória:
- *   NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 node scripts/test-openai-max-tokens.mjs
+ *   NODE_ENV=test ORVILA_TEST_MEMORY=1 node scripts/test-openai-max-tokens.mjs
  */
 import assert from 'node:assert/strict';
 
-if (process.env.NODE_ENV !== 'test' || process.env.ZAPFLOW_TEST_MEMORY !== '1') {
-  throw new Error('Execute com NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 para usar o banco isolado em memória.');
+if (process.env.NODE_ENV !== 'test' || process.env.ORVILA_TEST_MEMORY !== '1') {
+  throw new Error('Execute com NODE_ENV=test ORVILA_TEST_MEMORY=1 para usar o banco isolado em memória.');
 }
 
 const { callBYOK } = await import('../server/ai.mjs');

@@ -1,12 +1,12 @@
 /**
  * Contato que chegou por conversa @lid (sem o número real) recebe a resposta no JID @lid,
  * não em "<dígitos do LID>@s.whatsapp.net".
- *   NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 node scripts/test-whatsapp-lid.mjs
+ *   NODE_ENV=test ORVILA_TEST_MEMORY=1 node scripts/test-whatsapp-lid.mjs
  */
 import assert from 'node:assert/strict';
 
-if (process.env.NODE_ENV !== 'test' || process.env.ZAPFLOW_TEST_MEMORY !== '1') {
-  throw new Error('Execute com NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 para usar o banco isolado em memória.');
+if (process.env.NODE_ENV !== 'test' || process.env.ORVILA_TEST_MEMORY !== '1') {
+  throw new Error('Execute com NODE_ENV=test ORVILA_TEST_MEMORY=1 para usar o banco isolado em memória.');
 }
 
 const { jidForPhone, rememberJid } = await import('../server/baileys.mjs');

@@ -13,7 +13,7 @@ const { api, base, stop } = await startTestServer();
 try {
   const r = await api('/api/tracking/v3/sites', {
     method: 'POST',
-    body: { name: 'Loja', domain: 'loja.com.br', allowed_origins: 'https://loja.com.br', consent_mode: false },
+    body: { name: 'Loja', domain: 'loja.com.br', allowed_origins: 'https://loja.com.br', consent_mode: true },
   });
   assert.equal(r.status, 201, r.text);
   const sdk = await (await fetch(`${base}/t/sdk.js?key=${r.json.site.public_key}`)).text();
@@ -22,7 +22,7 @@ try {
   const beacons = [];
   const envios = [];
   const guardado = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
-  const window = { location: { href: pagina.href, origin: pagina.origin, pathname: pagina.pathname, search: pagina.search } };
+  const window = { location: { href: pagina.href, origin: pagina.origin, pathname: pagina.pathname, search: pagina.search }, __ZAPFLOW_CONSENT__: true };
   vm.runInNewContext(sdk, {
     window,
     document: { referrer: '', addEventListener() {} },
@@ -34,7 +34,8 @@ try {
     localStorage: guardado(), sessionStorage: guardado(),
     Blob, URL, URLSearchParams, JSON, Math, Date, Object, String,
   });
-  window.ZapFlowTrack.identify({ name: 'Cliente do Site', phone: '5531999990002' });
+  assert.equal(window.OrvilaTrack, window.ZapFlowTrack, 'snippets existentes e novos usam a mesma API');
+  window.OrvilaTrack.identify({ name: 'Cliente do Site', phone: '5531999990002' });
   await new Promise((res) => setTimeout(res, 500));
 
   assert.equal(beacons.length, 0, 'o SDK não usa sendBeacon');

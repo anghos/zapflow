@@ -1,7 +1,7 @@
 /**
  * Ataque pelas mensagens recebidas no WhatsApp: imagem com script, documento com script,
  * áudio com script, arquivo gigante disfarçado, nome de arquivo malicioso e comando escondido para a IA.
- *   NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 node scripts/test-seguranca-midia-recebida.mjs
+ *   NODE_ENV=test ORVILA_TEST_MEMORY=1 node scripts/test-seguranca-midia-recebida.mjs
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

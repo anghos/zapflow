@@ -1,6 +1,6 @@
 /**
  * O servidor não acessa a rede interna a partir de URL vinda de fora (mensagem de cliente, ferramenta, MCP).
- *   NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 node scripts/test-seguranca-ssrf.mjs
+ *   NODE_ENV=test ORVILA_TEST_MEMORY=1 node scripts/test-seguranca-ssrf.mjs
  */
 import assert from 'node:assert/strict';
 import http from 'node:http';

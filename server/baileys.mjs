@@ -151,15 +151,15 @@ function enqueueSend(jid, task) {
   return queues.get(jid)(task);
 }
 
-// Ids das mensagens que o próprio ZapFlow enviou: elas voltam no messages.upsert como fromMe
+// Ids das mensagens que o próprio Orvila CRM enviou: elas voltam no messages.upsert como fromMe
 // e não podem ser salvas de novo como "enviadas pelo celular". (Depois de reiniciar, o waId
 // gravado na mensagem cobre o mesmo caso.)
-const sentByZapFlow = new Set();
+const sentByOrvila = new Set();
 function rememberSent(result) {
   const id = result?.key?.id;
   if (!id) return;
-  sentByZapFlow.add(id);
-  if (sentByZapFlow.size > 1000) sentByZapFlow.delete(sentByZapFlow.values().next().value);
+  sentByOrvila.add(id);
+  if (sentByOrvila.size > 1000) sentByOrvila.delete(sentByOrvila.values().next().value);
 }
 
 /**
@@ -216,7 +216,7 @@ export async function connectWhatsApp() {
       auth: state,
       printQRInTerminal: false,
       logger: pino({ level: 'silent' }),
-      browser: ['ZapFlow OS', 'Chrome', '1.0.0'],
+      browser: ['Orvila CRM', 'Chrome', '1.0.0'],
       syncFullHistory: false,
     });
 
@@ -272,7 +272,7 @@ export async function connectWhatsApp() {
         // Só para quem já é contato do CRM: conversa pessoal do número não vira lead.
         if (m.key.fromMe) {
           const outText = m.message.conversation || m.message.extendedTextMessage?.text || '';
-          if (!outText.trim() || sentByZapFlow.has(m.key.id)) continue;
+          if (!outText.trim() || sentByOrvila.has(m.key.id)) continue;
           // Em conversa @lid o número do cliente não vem na chave: usa o que já foi visto nas mensagens dele.
           const phone = remoteJid.endsWith('@lid')
             ? db.prepare('SELECT phone FROM wa_jids WHERE jid = ?').get(remoteJid)?.phone

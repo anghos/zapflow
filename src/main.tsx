@@ -1,7 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
-// Fontes servidas pelo próprio ZapFlow (sem Google Fonts): funciona offline e não manda o IP de quem usa para terceiros.
+// Fontes servidas pelo próprio Orvila CRM (sem Google Fonts): funciona offline e não manda o IP de quem usa para terceiros.
 import '@fontsource-variable/plus-jakarta-sans';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';

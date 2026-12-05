@@ -19,6 +19,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import type { Contact, ProposalItem } from '../types';
+import { readOrvilaPreference } from '../lib/preferences';
 import {
   A4_LAYOUT_THEMES,
   buildA4ThemeCss,
@@ -65,7 +66,7 @@ const DOC_KIND_LABEL: Record<string, string> = {
   aviso: 'AVISO / COMUNICADO',
 };
 
-export function ProposalA4Editor({ proposal, contact, systemName = 'ZapFlow OS', pixKey = '', templateMode = false, onSaveTemplate }: Props) {
+export function ProposalA4Editor({ proposal, contact, systemName = 'Orvila CRM', pixKey = '', templateMode = false, onSaveTemplate }: Props) {
   const [margins, setMargins] = useState<ProposalMarginsCm>(() => ({ ...DEFAULT_PROPOSAL_MARGINS }));
   const [themeId, setThemeId] = useState<A4ThemeId>('executivo');
   const [scale, setScale] = useState(0.9);
@@ -86,7 +87,7 @@ export function ProposalA4Editor({ proposal, contact, systemName = 'ZapFlow OS',
   const bodyRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
 
-  const storageKey = `zapflow-a4-${proposal.id}`;
+  const storageKey = `orvila-a4-${proposal.id}`;
 
   const varValues = useMemo<Record<string, string>>(() => {
     const created = new Date(proposal.created_at);
@@ -123,7 +124,7 @@ export function ProposalA4Editor({ proposal, contact, systemName = 'ZapFlow OS',
       }
     }
     try {
-      const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+      const saved = JSON.parse(readOrvilaPreference(storageKey) || 'null');
       if (saved && saved.corpo) {
         setHeaderHtml(saved.cabecalho || defaultHeaderHtml(systemName));
         setBodyHtml(saved.corpo);

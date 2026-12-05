@@ -5,7 +5,7 @@
 // ============================================================================
 
 process.env.NODE_ENV = 'test';
-process.env.ZAPFLOW_TEST_MEMORY = '1';
+process.env.ORVILA_TEST_MEMORY = '1';
 
 import assert from 'node:assert/strict';
 

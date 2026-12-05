@@ -1,6 +1,6 @@
 /**
  * Chave Pix digitada com máscara vira o formato que o BR Code exige.
- *   NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 node scripts/test-pix-chave.mjs
+ *   NODE_ENV=test ORVILA_TEST_MEMORY=1 node scripts/test-pix-chave.mjs
  */
 import assert from 'node:assert/strict';
 import { generatePixCharge, normalizePixKey } from '../server/pix.mjs';

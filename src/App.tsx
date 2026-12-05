@@ -64,8 +64,9 @@ import {
 } from 'lucide-react';
 import type { AgentSkillItem, BootstrapData, ChatMessage, Contact, OrderItem } from './types';
 import { VoiceMessagePlayer } from './components/VoiceMessagePlayer';
-import { ZapFlowLogo } from './components/ZapFlowLogo';
-import { emitZapFlowSync, subscribeZapFlowSync } from './lib/liveSync';
+import { OrvilaLogo } from './components/OrvilaLogo';
+import { emitOrvilaSync, subscribeOrvilaSync } from './lib/liveSync';
+import { readOrvilaPreference } from './lib/preferences';
 import { AGENT_SKILLS } from './agent-skills';
 import type { SystemSubTab } from './components/ConnectionsHub';
 import { copyToClipboard } from './lib/clipboard';
@@ -111,7 +112,6 @@ const NicheCrmHub = lazyNamed(() => import('./components/NicheCrmHub'), 'NicheCr
 const ConsultChat = lazyNamed(() => import('./components/ConsultChat'), 'ConsultChat');
 const ProposalsModule = lazyNamed(() => import('./components/ProposalsModule'), 'ProposalsModule');
 const OperationsRoom = lazyNamed(() => import('./components/OperationsRoom'), 'OperationsRoom');
-const PedagioModule = lazyNamed(() => import('./components/PedagioModule'), 'PedagioModule');
 const ConnectionsHub = lazyNamed(() => import('./components/ConnectionsHub'), 'ConnectionsHub');
 import {
   AudioWave,
@@ -123,7 +123,7 @@ import {
   WeekPillBars,
 } from './components/BentoWidgets';
 
-type NavTab = 'dashboard' | 'inbox' | 'kanban' | 'proposals' | 'customers' | 'tracking' | 'cash' | 'workflow' | 'agents' | 'operations' | 'catalog' | 'meetings' | 'connections' | 'pedagio';
+type NavTab = 'dashboard' | 'inbox' | 'kanban' | 'proposals' | 'customers' | 'tracking' | 'cash' | 'workflow' | 'agents' | 'operations' | 'catalog' | 'meetings' | 'connections';
 type AgentsSubTab = 'consulta' | 'mapa' | 'biblioteca' | 'conectadas' | 'agentes' | 'skills';
 type ConnSubTab = 'wa' | 'voice' | 'ai' | 'mcp';
 type CashSubTab = 'visao' | 'pix' | 'custos' | 'estoque' | 'previa';
@@ -142,12 +142,11 @@ const NAV_TABS: NavTab[] = [
   'catalog',
   'meetings',
   'connections',
-  'pedagio',
 ];
 const AGENTS_SUBS: AgentsSubTab[] = ['consulta', 'mapa', 'biblioteca', 'conectadas', 'agentes', 'skills'];
 const CONN_SUBS: ConnSubTab[] = ['wa', 'voice', 'ai', 'mcp'];
 const CASH_SUBS: CashSubTab[] = ['visao', 'pix', 'custos', 'estoque', 'previa'];
-const NAV_STORAGE_KEY = 'zapflow-nav';
+const NAV_STORAGE_KEY = 'orvila-nav';
 
 function loadNavState(): {
   tab: NavTab;
@@ -156,7 +155,7 @@ function loadNavState(): {
   cashSubTab: CashSubTab;
 } {
   try {
-    const raw = JSON.parse(localStorage.getItem(NAV_STORAGE_KEY) || '{}');
+    const raw = JSON.parse(readOrvilaPreference(NAV_STORAGE_KEY) || '{}');
     return {
       tab: NAV_TABS.includes(raw.tab) ? raw.tab : 'dashboard',
       agentsSubTab: AGENTS_SUBS.includes(raw.agentsSubTab) ? raw.agentsSubTab : 'consulta',
@@ -197,7 +196,6 @@ const SCREEN_META: Record<NavTab, { overline: string; title: string; subtitle: s
   catalog: { overline: 'Ofertas', title: 'Catálogo', subtitle: '' },
   meetings: { overline: 'Compromissos', title: 'Agenda', subtitle: '' },
   connections: { overline: 'Sistema', title: 'Configurações', subtitle: '' },
-  pedagio: { overline: 'Comunidade', title: 'Pedágio', subtitle: '' },
 };
 
 /** Foto mandada pelo cliente chega borrada: ninguém é pego de surpresa por imagem imprópria na tela. */
@@ -221,7 +219,7 @@ function ImagemRecebida({ src, alt, borrada }: { src: string; alt: string; borra
 export default function App() {
   const initialNav = useMemo(() => loadNavState(), []);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    const saved = localStorage.getItem('zapflow-theme');
+    const saved = readOrvilaPreference('orvila-theme');
     return saved === 'dark' ? 'dark' : 'light';
   });
   useEffect(() => {
@@ -305,7 +303,7 @@ export default function App() {
   const [vsUrl, setVsUrl] = useState('http://127.0.0.1:3900');
 
   const [pixKey, setPixKey] = useState('');
-  const [pixMerchant, setPixMerchant] = useState('ZAPFLOW');
+  const [pixMerchant, setPixMerchant] = useState('ORVILA CRM');
   const [pixCity, setPixCity] = useState('SAO PAULO');
 
   // Bloco 2: Funil Operacional, Estoque, Fornecedores & Caixa
@@ -388,7 +386,7 @@ export default function App() {
   ];
   const [quickActionIds, setQuickActionIds] = useState<string[]>(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem('zapflow-quick-actions') || '[]');
+      const saved = JSON.parse(readOrvilaPreference('orvila-quick-actions') || '[]');
       if (Array.isArray(saved) && saved.length > 0) return saved;
     } catch {}
     return ['order', 'contact'];
@@ -396,7 +394,7 @@ export default function App() {
   const toggleQuickAction = (id: string) => {
     setQuickActionIds((prev) => {
       const next = prev.includes(id) ? (prev.length > 1 ? prev.filter((x) => x !== id) : prev) : [...prev, id];
-      localStorage.setItem('zapflow-quick-actions', JSON.stringify(next));
+      localStorage.setItem('orvila-quick-actions', JSON.stringify(next));
       return next;
     });
   };
@@ -458,7 +456,7 @@ export default function App() {
   const startMicRecording = async () => {
     if (!selectedContactId) return;
     if (!navigator.mediaDevices?.getUserMedia) {
-      showToast('O microfone só funciona com HTTPS. Acesse o ZapFlow por um domínio com HTTPS (ou pelo próprio computador em 127.0.0.1).');
+      showToast('O microfone só funciona com HTTPS. Acesse o Orvila CRM por um domínio com HTTPS (ou pelo próprio computador em 127.0.0.1).');
       return;
     }
     try {
@@ -586,7 +584,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('zapflow-theme', theme);
+    localStorage.setItem('orvila-theme', theme);
   }, [theme]);
 
   useEffect(() => {
@@ -635,11 +633,11 @@ export default function App() {
         method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ skills }),
       });
       if (!response.headers.get('content-type')?.includes('application/json')) {
-        throw new Error(`O servidor respondeu fora do formato da API (HTTP ${response.status}). Reinicie o servidor do ZapFlow com npm start e atualize a página.`);
+        throw new Error(`O servidor respondeu fora do formato da API (HTTP ${response.status}). Reinicie o servidor do Orvila CRM com npm start e atualize a página.`);
       }
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || `Erro HTTP ${response.status}`);
-      if (!result.ok || !Array.isArray(result.skills)) throw new Error('O servidor não confirmou as skills salvas. Reinicie o servidor do ZapFlow e tente novamente.');
+      if (!result.ok || !Array.isArray(result.skills)) throw new Error('O servidor não confirmou as skills salvas. Reinicie o servidor do Orvila CRM e tente novamente.');
       setData(previous => previous ? { ...previous, agents: previous.agents.map(item => item.id === agentId ? { ...item, skills: result.skills } : item) } : previous);
       showToast(`Skill ${enabled ? 'vinculada a' : 'removida de'} ${agent.name}`);
     } catch (error) {
@@ -684,7 +682,7 @@ export default function App() {
     }
     if (json.pixConfig) {
       setPixKey(json.pixConfig.key || '');
-      setPixMerchant(json.pixConfig.merchantName || 'ZAPFLOW');
+      setPixMerchant(json.pixConfig.merchantName || 'ORVILA CRM');
       setPixCity(json.pixConfig.city || 'SAO PAULO');
     }
     if (!selectedContactId && json.contacts.length > 0) {
@@ -698,7 +696,7 @@ export default function App() {
   }, [dashDays]);
 
   useEffect(() => {
-    return subscribeZapFlowSync(({ domains }) => {
+    return subscribeOrvilaSync(({ domains }) => {
       if (domains.includes('all') || domains.includes('dashboard') || domains.includes('agenda') || domains.includes('connections')) {
         loadBootstrap();
       }
@@ -958,7 +956,7 @@ export default function App() {
       const out = await res.json().catch(() => ({ ok: false }));
       if (!res.ok || !out.ok) throw new Error(out.error || 'Erro ao alterar etapa.');
       await loadBootstrap();
-      emitZapFlowSync(['kanban', 'dashboard', 'finance']);
+      emitOrvilaSync(['kanban', 'dashboard', 'finance']);
       if (out.paymentNotice) {
         showToast(out.paymentNotice);
       } else {
@@ -1063,7 +1061,7 @@ export default function App() {
   const mcpSnippet = JSON.stringify(
     {
       mcpServers: {
-        'zapflow-crm': {
+        'orvila-crm': {
           url: data.mcp.endpoint,
           headers: { Authorization: `Bearer ${data.mcp.token}` },
         },
@@ -1093,16 +1091,16 @@ export default function App() {
         <aside className={`sidebar ${sidebarMini ? 'mini' : ''}`} aria-label="Navegação principal">
           <div className="brand-bar">
             <div className="brand-left">
-              <ZapFlowLogo
+              <OrvilaLogo
                 size={42}
-                title={sidebarMini ? 'Expandir menu' : 'ZapFlow OS'}
+                title={sidebarMini ? 'Expandir menu' : 'Orvila CRM'}
                 onClick={() => sidebarMini && setSidebarMini(false)}
               />
               {!sidebarMini && (
                 <div style={{ minWidth: 0 }}>
                   <div className="brand-sub">{data.companyProfile?.companyName || 'Operação local'}</div>
                   <div className="brand-word">
-                    ZapFlow <span className="brand-badge">PRO</span>
+                    Orvila CRM
                   </div>
                 </div>
               )}
@@ -1319,26 +1317,6 @@ export default function App() {
               {!sidebarMini && <span className="sb-rail-label">Configurações</span>}
             </button>
 
-            <button
-              className={`sb-rail-item ${tab === 'pedagio' ? 'active' : ''}`}
-              type="button"
-              title="Pedágio (100% Grátis)"
-              onClick={() => {
-                setTab('pedagio');
-              }}
-            >
-              <span className="sb-rail-ico">
-                <svg className="sb-cancela" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <rect x="2.5" y="9" width="4" height="12" rx="1.2" stroke="currentColor" strokeWidth="1.75" />
-                  <g className="sb-cancela-arm">
-                    <rect x="5" y="9.2" width="17" height="3.6" rx="1.8" stroke="currentColor" strokeWidth="1.6" />
-                    <path d="M10 9.4l1.6 3.2M14.5 9.4l1.6 3.2M19 9.4l1.6 3.2" stroke="#ef4444" strokeWidth="1.8" strokeLinecap="round" />
-                  </g>
-                  <circle cx="4.5" cy="11" r="1.4" fill="currentColor" />
-                </svg>
-              </span>
-              {!sidebarMini && <span className="sb-rail-label">Pedágio</span>}
-            </button>
           </div>
 
           <div className="sb-divider" aria-hidden />
@@ -3249,7 +3227,6 @@ export default function App() {
           />
         )}
 
-        {tab === 'pedagio' && <PedagioModule />}
         {showAutoReply && <AutoReplyPanel onClose={() => setShowAutoReply(false)} onToast={showToast} />}
 
         {tab === 'tracking' && (

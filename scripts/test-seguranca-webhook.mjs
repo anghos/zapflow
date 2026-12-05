@@ -22,7 +22,8 @@ try {
   assert.equal((await fetch(`${base}/api/whatsapp/webhook-info`)).status, 401, 'o token não é público');
   assert.equal((await post(`?token=${token}`, { phone: '5566900000080', body: 'oi', pushName: 'Real' })).status, 200);
   assert.ok(await contato('5566900000080'), 'com o token a mensagem entra');
-  assert.equal((await post('', { phone: '5566900000081', body: 'oi' }, { 'X-ZapFlow-Token': token })).status, 200, 'token pelo header também vale');
+  assert.equal((await post('', { phone: '5566900000081', body: 'oi' }, { 'X-Orvila-Token': token })).status, 200, 'token pelo header também vale');
+  assert.equal((await post('', { phone: '5566900000083', body: 'oi' }, { 'X-ZapFlow-Token': token })).status, 200, 'gateways existentes mantêm o header legado');
 
   // Meta com App Secret: a assinatura sozinha basta.
   await api('/api/system/connections/whatsapp/meta', {

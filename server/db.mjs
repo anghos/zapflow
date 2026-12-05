@@ -8,7 +8,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.resolve(__dirname, '..', 'data');
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
-export const DB_PATH = process.env.NODE_ENV === 'test' && process.env.ZAPFLOW_TEST_MEMORY === '1' ? ':memory:' : path.join(DATA_DIR, 'crm.sqlite');
+const testMemory = process.env.ORVILA_TEST_MEMORY ?? process.env.ZAPFLOW_TEST_MEMORY;
+export const DB_PATH = process.env.NODE_ENV === 'test' && testMemory === '1' ? ':memory:' : path.join(DATA_DIR, 'crm.sqlite');
 export const db = new DatabaseSync(DB_PATH);
 
 db.exec(`
@@ -187,14 +188,14 @@ for (const [name, definition] of [
 
 // Callbacks gravam de forma síncrona. O savepoint permite compor operações na mesma transação.
 export function withTransaction(work) {
-  db.exec('SAVEPOINT zapflow_write');
+  db.exec('SAVEPOINT orvila_write');
   try {
     const result = work();
-    db.exec('RELEASE zapflow_write');
+    db.exec('RELEASE orvila_write');
     return result;
   } catch (err) {
     try {
-      db.exec('ROLLBACK TO zapflow_write; RELEASE zapflow_write');
+      db.exec('ROLLBACK TO orvila_write; RELEASE orvila_write');
     } catch {
       // O SQLite pode já ter desfeito a transação. Preserve o erro original.
     }
@@ -495,3 +496,24 @@ export function seedDefaults() {
 }
 
 seedDefaults();
+
+// Renomeia apenas os valores padrão antigos, preservando configurações personalizadas.
+const systemConfig = getSetting('system_config');
+if (systemConfig) {
+  const migrated = { ...systemConfig };
+  if (/^zapflow(?: os)?$/i.test(migrated.systemName || '')) migrated.systemName = 'Orvila CRM';
+  if (migrated.operatorName === 'Operador ZapFlow') migrated.operatorName = 'Operador Orvila CRM';
+  if (migrated.operatorEmail === 'operacao@zapflow.local') migrated.operatorEmail = 'operacao@orvila.local';
+  if (Array.isArray(migrated.operators)) {
+    migrated.operators = migrated.operators.map((operator) => {
+      if (operator?.id !== 'op_owner') return operator;
+      const owner = { ...operator };
+      if (owner.name === 'Operador ZapFlow') owner.name = 'Operador Orvila CRM';
+      if (owner.email === 'operacao@zapflow.local') owner.email = 'operacao@orvila.local';
+      return owner;
+    });
+  }
+  if (JSON.stringify(migrated) !== JSON.stringify(systemConfig)) setSetting('system_config', migrated);
+}
+const pixConfig = getSetting('pix_config');
+if (pixConfig?.merchantName === 'ZAPFLOW') setSetting('pix_config', { ...pixConfig, merchantName: 'ORVILA CRM' });

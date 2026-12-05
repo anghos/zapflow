@@ -25,7 +25,7 @@ Legenda status: `stable` conforme flag do catálogo (false = instável conhecido
 | ID | `cat_datajud_tjsp` |
 | Provedor / host | api-publica.datajud.cnj.jus.br |
 | Categoria | Jurídico |
-| Finalidade | API oficial do CNJ — instável: costuma dar timeout ou HTTP 429 (limite de taxa). Não é bug do ZapFlow. |
+| Finalidade | API oficial do CNJ — instável: costuma dar timeout ou HTTP 429 (limite de taxa). Não é bug do Orvila CRM. |
 | Método | `POST` |
 | Endpoint | `https://api-publica.datajud.cnj.jus.br/api_publica_tjsp/_search` |
 | Parâmetro | sem input obrigatório |
@@ -1630,7 +1630,7 @@ Legenda status: `stable` conforme flag do catálogo (false = instável conhecido
 | Finalidade | QR pra Pix, link de reunião ou landing do cliente. |
 | Método | `GET` |
 | Endpoint | `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data={{input}}` |
-| Parâmetro | `{{input}}` — ex. `https://zapflow.local` |
+| Parâmetro | `{{input}}` — ex. `https://orvila.local` |
 | Body template | não |
 | Headers custom | não |
 | Auth | nenhuma / pública |
@@ -2117,7 +2117,7 @@ Legenda status: `stable` conforme flag do catálogo (false = instável conhecido
 | ID | `cat_httpbin_ip` |
 | Provedor / host | httpbin.org |
 | Categoria | Tech & Web |
-| Finalidade | IP de saída do ZapFlow — debug de webhook/whitelist. |
+| Finalidade | IP de saída do Orvila CRM — debug de webhook/whitelist. |
 | Método | `GET` |
 | Endpoint | `https://httpbin.org/ip` |
 | Parâmetro | sem input obrigatório |

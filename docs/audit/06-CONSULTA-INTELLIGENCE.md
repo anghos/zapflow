@@ -1,6 +1,6 @@
 # Consulta — auditoria especial
 
-Módulo alvo de evolução. UI: `ConsultChat.tsx` (+ `LeadOpsMap`, `ConsultMindMap`, `ZapFlowLogo`). API: `/api/consult*`. Core: `server/consult.mjs` + `server/intel/*`.
+Módulo alvo de evolução. UI: `ConsultChat.tsx` (+ `LeadOpsMap`, `ConsultMindMap`, `OrvilaLogo`). API: `/api/consult*`. Core: `server/consult.mjs` + `server/intel/*`.
 
 ## Arquitetura atual (camadas)
 

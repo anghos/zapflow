@@ -247,7 +247,7 @@ function buildOverview(days) {
 }
 
 function snippetSource(base) {
-  return `/*! ZapFlow · rastreamento de origem para botões de WhatsApp */
+  return `/*! Orvila CRM · rastreamento de origem para botões de WhatsApp */
 (function(){
   var BASE=${JSON.stringify(base)};var K="zf_origem";
   var KEYS=["utm_source","utm_medium","utm_campaign","utm_content","utm_term","gclid","fbclid","gbraid","wbraid"];
@@ -264,7 +264,7 @@ function snippetSource(base) {
   }
   if(hit){s.landing=location.href.split("#")[0];s.referrer=document.referrer||"";try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}}
   function url(){var p=new URLSearchParams();for(var k in s){if(s[k])p.set(k,s[k])}if(!s.landing)p.set("landing",location.href.split("#")[0]);return BASE+"/r/site?"+p.toString()}
-  function patch(){var u=url();document.querySelectorAll('a[href*="wa.me"],a[href*="api.whatsapp.com"],a[href^="whatsapp:"],a[data-zapflow]').forEach(function(a){if(a.href!==u)a.href=u})}
+  function patch(){var u=url();document.querySelectorAll('a[href*="wa.me"],a[href*="api.whatsapp.com"],a[href^="whatsapp:"],a[data-orvila],a[data-zapflow]').forEach(function(a){if(a.href!==u)a.href=u})}
   if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",patch)}else{patch()}
   new MutationObserver(function(){patch()}).observe(document.documentElement,{childList:true,subtree:true});
 })();`;
@@ -316,7 +316,7 @@ export function registerTrackingRoutes(app, { getConnectedNumber } = {}) {
     );
     const number = String(cfg.waNumber || getConnectedNumber?.() || '').replace(/\D/g, '');
     if (!number) {
-      return res.status(503).type('html').send('<p style="font-family:sans-serif">WhatsApp de destino não configurado no ZapFlow.</p>');
+      return res.status(503).type('html').send('<p style="font-family:sans-serif">WhatsApp de destino não configurado no Orvila CRM.</p>');
     }
     const message = `${(link?.message || cfg.defaultMessage || 'Olá!').trim()} (cód. ${ref})`;
     res.redirect(302, `https://wa.me/${number}?text=${encodeURIComponent(message)}`);
@@ -397,7 +397,7 @@ export function registerTrackingRoutes(app, { getConnectedNumber } = {}) {
       const when = new Date(row.event_time).toISOString().slice(0,19).replace('T',' ');
       lines.push([row.click_id_value,conversionName,when,row.value.toFixed(2),row.currency,row.dedup_id].map(csvCell).join(','));
     }
-    res.setHeader('Content-Disposition', 'attachment; filename="zapflow-conversoes-google-ads.csv"');
+    res.setHeader('Content-Disposition', 'attachment; filename="orvila-conversoes-google-ads.csv"');
     res.type('text/csv').send(lines.join('\n'));
   });
 
@@ -452,9 +452,9 @@ export function registerTrackingRoutes(app, { getConnectedNumber } = {}) {
       ? db.prepare('SELECT id, name, price, category, description FROM products WHERE id = ?').get(cur.recommended_product_id) || null
       : null;
     const sysCfg = getSetting('system_config', {
-      systemName: 'ZapFlow OS',
+      systemName: 'Orvila CRM',
       operatorName: 'Equipe Comercial',
-      operatorEmail: 'operacao@zapflow.local',
+      operatorEmail: 'operacao@orvila.local',
     });
     res.json({
       ok: true,
@@ -537,7 +537,7 @@ export function registerTrackingRoutes(app, { getConnectedNumber } = {}) {
         String(c.created_at).slice(0, 10),
       ].map((v) => { const s = String(v ?? ''); return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(';'));
     }
-    res.setHeader('Content-Disposition', 'attachment; filename="zapflow-clientes.csv"');
+    res.setHeader('Content-Disposition', 'attachment; filename="orvila-clientes.csv"');
     res.type('text/csv').send('\uFEFF' + lines.join('\n'));
   });
 }

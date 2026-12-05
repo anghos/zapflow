@@ -1,12 +1,12 @@
 /**
  * Áudio/imagem recebidos: entram na conversa com o arquivo, e o áudio é transcrito
  * pelo provedor de Conexões → Transcrição (Groq ou OpenAI).
- *   NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 node scripts/test-whatsapp-midia-recebida.mjs
+ *   NODE_ENV=test ORVILA_TEST_MEMORY=1 node scripts/test-whatsapp-midia-recebida.mjs
  */
 import assert from 'node:assert/strict';
 
-if (process.env.NODE_ENV !== 'test' || process.env.ZAPFLOW_TEST_MEMORY !== '1') {
-  throw new Error('Execute com NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 para usar o banco isolado em memória.');
+if (process.env.NODE_ENV !== 'test' || process.env.ORVILA_TEST_MEMORY !== '1') {
+  throw new Error('Execute com NODE_ENV=test ORVILA_TEST_MEMORY=1 para usar o banco isolado em memória.');
 }
 
 const { db, setSetting } = await import('../server/db.mjs');

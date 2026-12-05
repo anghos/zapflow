@@ -7,7 +7,7 @@ import {
   loadGoogleFonts,
   PALETTES,
   readSavedThemePreset,
-  resetZapFlowTheme,
+  resetOrvilaTheme,
   saveThemePreset,
   type FontPair,
   type ThemePalette,
@@ -97,9 +97,9 @@ export function ThemeSettingsTab({ onToast }: Props) {
   const handleReset = () => {
     window.clearTimeout(hoverTimer.current);
     previewing.current = false;
-    resetZapFlowTheme();
+    resetOrvilaTheme();
     setSaved({});
-    onToast('Tema padrão do ZapFlow restaurado');
+    onToast('Tema padrão do Orvila CRM restaurado');
   };
 
   return (
@@ -114,7 +114,7 @@ export function ThemeSettingsTab({ onToast }: Props) {
             </div>
             <Palette size={17} />
           </div>
-          <div className="bento-big theme-big-label">{activePalette ? activePalette.name : 'ZapFlow Padrão'}</div>
+          <div className="bento-big theme-big-label">{activePalette ? activePalette.name : 'Orvila CRM Padrão'}</div>
           <div className="bento-meta-row">
             <span className="bento-meta-k">Passe o mouse para testar</span>
             <span className="bento-meta-v">{activePalette ? 'Personalizada' : 'Original'}</span>
@@ -158,7 +158,7 @@ export function ThemeSettingsTab({ onToast }: Props) {
         <div className="theme-section-head">
           <div>
             <h3>Paletas prontas</h3>
-            <p>Passe o mouse para pré-visualizar no ZapFlow inteiro; clique para salvar.</p>
+            <p>Passe o mouse para pré-visualizar no Orvila CRM inteiro; clique para salvar.</p>
           </div>
           <label className="proposal-search theme-search-box">
             <Search size={15} />

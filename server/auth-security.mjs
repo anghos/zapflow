@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
 import { db, getSetting, setSetting, uid } from './db.mjs';
 
-const SESSION_COOKIE = 'zapflow_sid';
+const SESSION_COOKIE = 'orvila_sid';
+const LEGACY_SESSION_COOKIE = 'zapflow_sid';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 // Ensure auth tables exist
@@ -113,9 +114,9 @@ function setSessionCookie(req, res, rawToken) {
 }
 
 function clearSessionCookie(req, res) {
-  const parts = [`${SESSION_COOKIE}=`, 'Path=/', 'HttpOnly', 'SameSite=Lax', 'Max-Age=0'];
+  const parts = ['Path=/', 'HttpOnly', 'SameSite=Lax', 'Max-Age=0'];
   if (isHttpsRequest(req)) parts.push('Secure');
-  res.setHeader('Set-Cookie', parts.join('; '));
+  res.setHeader('Set-Cookie', [SESSION_COOKIE, LEGACY_SESSION_COOKIE].map((cookie) => `${cookie}=; ${parts.join('; ')}`));
 }
 
 function logAudit(event, req, email = null, detail = null) {
@@ -158,7 +159,7 @@ function createSession(userId, req) {
 
 export function getSessionUser(req) {
   const cookies = parseCookies(req);
-  const rawToken = cookies[SESSION_COOKIE];
+  const rawToken = cookies[SESSION_COOKIE] || cookies[LEGACY_SESSION_COOKIE];
   if (!rawToken) return null;
   const tokenHash = sha256(rawToken);
   const nowIso = new Date().toISOString();
@@ -295,7 +296,7 @@ export function strictCorsMiddleware(req, res, next) {
   if (req.path === '/t/collect' && origin && isTrackingSiteOrigin(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-ZapFlow-Signature, X-ZapFlow-Timestamp');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Orvila-Signature, X-Orvila-Timestamp, X-ZapFlow-Signature, X-ZapFlow-Timestamp');
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
     res.setHeader('Access-Control-Max-Age', '600');
     if (req.method === 'OPTIONS') return res.status(204).end();
@@ -515,7 +516,7 @@ export function registerAuthRoutes(app) {
 
   app.post('/api/auth/logout', (req, res) => {
     const cookies = parseCookies(req);
-    const rawToken = cookies[SESSION_COOKIE];
+    const rawToken = cookies[SESSION_COOKIE] || cookies[LEGACY_SESSION_COOKIE];
     if (rawToken) {
       db.prepare('DELETE FROM auth_sessions WHERE token_hash = ?').run(sha256(rawToken));
     }

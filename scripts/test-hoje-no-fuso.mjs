@@ -1,12 +1,12 @@
 /**
  * "Hoje" é o dia no fuso da operação, não o dia em UTC.
  * Às 23:30 de Brasília (02:30Z do dia seguinte), conta que vence hoje não está atrasada.
- *   NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 node scripts/test-hoje-no-fuso.mjs
+ *   NODE_ENV=test ORVILA_TEST_MEMORY=1 node scripts/test-hoje-no-fuso.mjs
  */
 import assert from 'node:assert/strict';
 
-if (process.env.NODE_ENV !== 'test' || process.env.ZAPFLOW_TEST_MEMORY !== '1') {
-  throw new Error('Execute com NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 para usar o banco isolado em memória.');
+if (process.env.NODE_ENV !== 'test' || process.env.ORVILA_TEST_MEMORY !== '1') {
+  throw new Error('Execute com NODE_ENV=test ORVILA_TEST_MEMORY=1 para usar o banco isolado em memória.');
 }
 
 // Relógio parado em 02/12/2026 23:30 em Brasília (= 03/12 02:30 UTC).

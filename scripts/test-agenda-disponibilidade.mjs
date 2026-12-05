@@ -1,12 +1,12 @@
 /**
  * Reunião salva com fuso (ISO em UTC) precisa bloquear o horário mesmo quando
  * o dia em UTC é outro. Ex.: 21:00 em São Paulo = 00:00Z do dia seguinte.
- *   NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 node scripts/test-agenda-disponibilidade.mjs
+ *   NODE_ENV=test ORVILA_TEST_MEMORY=1 node scripts/test-agenda-disponibilidade.mjs
  */
 import assert from 'node:assert/strict';
 
-if (process.env.NODE_ENV !== 'test' || process.env.ZAPFLOW_TEST_MEMORY !== '1') {
-  throw new Error('Execute com NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 para usar o banco isolado em memória.');
+if (process.env.NODE_ENV !== 'test' || process.env.ORVILA_TEST_MEMORY !== '1') {
+  throw new Error('Execute com NODE_ENV=test ORVILA_TEST_MEMORY=1 para usar o banco isolado em memória.');
 }
 process.env.TZ = 'America/Sao_Paulo';
 

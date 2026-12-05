@@ -9,7 +9,7 @@ const dir = path.dirname(fileURLToPath(import.meta.url));
 // Têm casos que dependem de dados de uma base local (o contato "Fernanda"); a base em memória não tem.
 const SKIP = new Set(['test-consult-2.1.mjs', 'test-consult-3.0.mjs']);
 const files = readdirSync(dir).filter((f) => /^test-.+\.mjs$/.test(f) && !SKIP.has(f)).sort();
-const env = { ...process.env, NODE_ENV: 'test', ZAPFLOW_TEST_MEMORY: '1' };
+const env = { ...process.env, NODE_ENV: 'test', ORVILA_TEST_MEMORY: '1' };
 
 const failed = files.filter((f) => {
   console.log(`\n▶ ${f}`);

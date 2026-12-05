@@ -3,7 +3,7 @@ import { getSetting, setSetting } from './db.mjs';
 import { getDecryptedConnectionConfig } from './garimpo-system.mjs';
 import { sendWhatsAppText as sendBaileysText, getWhatsAppStatus } from './baileys.mjs';
 
-// Segredo do webhook: vai na URL cadastrada no gateway (?token=) ou no header X-ZapFlow-Token.
+// Segredo do webhook: vai na URL cadastrada no gateway (?token=) ou no header X-Orvila-Token.
 // Sem ele (ou sem a assinatura da Meta), qualquer um que alcançasse o servidor injetava mensagens
 // e fazia o número conectado responder para qualquer telefone.
 export function getWebhookToken() {
@@ -16,7 +16,7 @@ export function getWebhookToken() {
 }
 
 function hasValidWebhookToken(req) {
-  const provided = String(req.query?.token || req.headers['x-zapflow-token'] || '');
+  const provided = String(req.query?.token || req.get('x-orvila-token') || req.get('x-zapflow-token') || '');
   const t = getWebhookToken();
   const a = Buffer.from(provided);
   const b = Buffer.from(t);

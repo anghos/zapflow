@@ -38,7 +38,7 @@ import type { BootstrapData } from '../types';
 import { AudioWave, EnergyBar, RingGauge, SegmentBlocks } from './BentoWidgets';
 import { ThemeSettingsTab } from './ThemeSettingsTab';
 import { GoogleCalendarConnectionPanel } from './GoogleCalendarConnectionPanel';
-import { emitZapFlowSync } from '../lib/liveSync';
+import { emitOrvilaSync } from '../lib/liveSync';
 import { copyToClipboard } from '../lib/clipboard';
 
 export type SystemSubTab = 'provedores' | 'chaves' | 'configuracoes' | 'travas' | 'tema';
@@ -517,7 +517,7 @@ export function ConnectionsHub({
       setCfgDraft(out.config);
       setOpenConfigSection(null);
       await refreshBootstrap();
-      emitZapFlowSync(['system']);
+      emitOrvilaSync(['system']);
       onToast('Configurações salvas');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Falha ao salvar.');
@@ -554,7 +554,7 @@ export function ConnectionsHub({
       setSysConfig(out.config);
       setCfgDraft(out.config);
       await refreshBootstrap();
-      emitZapFlowSync(['system']);
+      emitOrvilaSync(['system']);
       onToast('Foto de perfil atualizada');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Falha ao enviar foto.');
@@ -573,7 +573,7 @@ export function ConnectionsHub({
       setSysConfig(out.config);
       setCfgDraft(out.config);
       await refreshBootstrap();
-      emitZapFlowSync(['system']);
+      emitOrvilaSync(['system']);
       onToast('Foto de perfil removida');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Falha ao remover foto.');
@@ -1238,7 +1238,7 @@ export function ConnectionsHub({
               ) : (
                 <div className="sys-empty-card">
                   <strong>Nenhum agente conectado</strong>
-                  <p>Crie uma chave para Claude Code, Codex, n8n ou qualquer automação externa operar o ZapFlow.</p>
+                  <p>Crie uma chave para Claude Code, Codex, n8n ou qualquer automação externa operar o Orvila CRM.</p>
                 </div>
               )}
 

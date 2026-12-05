@@ -150,8 +150,8 @@ function recordSendResult(messageId, result) {
 }
 
 /**
- * Mensagem que o atendente mandou direto do celular (fora do ZapFlow). Entra na conversa como
- * resposta humana e pausa a automação neste contato, como quando se responde pelo ZapFlow.
+ * Mensagem que o atendente mandou direto do celular (fora do Orvila CRM). Entra na conversa como
+ * resposta humana e pausa a automação neste contato, como quando se responde pelo Orvila CRM.
  * Só para contato que já existe: conversa pessoal do número não vira lead.
  * @param {{ phone: string, text: string, waId?: string }} input
  */

@@ -1,5 +1,5 @@
 /**
- * Bateria funcional completa — ZapFlow Rastreamento 3.0 | Paid Media & Revenue Intelligence
+ * Bateria funcional completa — Orvila CRM Rastreamento 3.0 | Paid Media & Revenue Intelligence
  * Valida todos os 21 cenários obrigatórios com valores, vínculos e resultados reais (limpa dados de teste ao final).
  */
 import assert from 'node:assert/strict';
@@ -23,8 +23,8 @@ import { commitReportImport, previewReportImport, revertReportImport } from '../
 import { runProviderTest, triggerProviderSync, transmitConversion } from '../server/tracking-adapters.mjs';
 import { runTool } from '../server/intel/tool-registry.mjs';
 
-if (process.env.NODE_ENV !== 'test' || process.env.ZAPFLOW_TEST_MEMORY !== '1') {
-  throw new Error('Execute com NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 para usar o banco isolado.');
+if (process.env.NODE_ENV !== 'test' || process.env.ORVILA_TEST_MEMORY !== '1') {
+  throw new Error('Execute com NODE_ENV=test ORVILA_TEST_MEMORY=1 para usar o banco isolado.');
 }
 const created = { campaigns: [], contacts: [], orders: [], links: [], clicks: [], events: [], imports: [], sites: [], convs: [] };
 
@@ -54,7 +54,7 @@ async function test(name, fn) {
   console.log(`  ✓ ${name}`);
 }
 
-console.log('=== ZapFlow Rastreamento 3.0 — Validação Funcional ===');
+console.log('=== Orvila CRM Rastreamento 3.0 — Validação Funcional ===');
 try {
   const now = new Date().toISOString();
 
@@ -223,7 +223,7 @@ try {
     assert.ok(Array.isArray(buildDynamicJourneys({ limit: 5 })));
   });
 
-  if (process.env.NODE_ENV === 'test' && process.env.ZAPFLOW_TEST_MEMORY === '1') {
+  if (process.env.NODE_ENV === 'test' && process.env.ORVILA_TEST_MEMORY === '1') {
     await test('Google Ads com transporte simulado: acesso, gasto, reimportação, interrupção e envio confirmado', async () => {
       const cfg = {customerId:'1234567890',clientId:'teste',clientSecret:'teste',refreshToken:'teste',developerToken:'teste',conversionActionId:'111'};
       setSetting('garimpo_connections',{providers:{midia:{google_ads:cfg}}});

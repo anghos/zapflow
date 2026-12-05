@@ -1,11 +1,11 @@
 /**
  * Resposta automática que não sai pelo WhatsApp fica marcada como "não enviada" (sem ✓ falso).
- *   NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 node scripts/test-whatsapp-status-envio.mjs
+ *   NODE_ENV=test ORVILA_TEST_MEMORY=1 node scripts/test-whatsapp-status-envio.mjs
  */
 import assert from 'node:assert/strict';
 
-if (process.env.NODE_ENV !== 'test' || process.env.ZAPFLOW_TEST_MEMORY !== '1') {
-  throw new Error('Execute com NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 para usar o banco isolado em memória.');
+if (process.env.NODE_ENV !== 'test' || process.env.ORVILA_TEST_MEMORY !== '1') {
+  throw new Error('Execute com NODE_ENV=test ORVILA_TEST_MEMORY=1 para usar o banco isolado em memória.');
 }
 
 const { db, setSetting } = await import('../server/db.mjs');

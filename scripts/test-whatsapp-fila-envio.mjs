@@ -1,6 +1,6 @@
 /**
  * Fila de envio do WhatsApp: uma mensagem por vez, com intervalo entre elas, e uma falha não trava a fila.
- *   NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 node scripts/test-whatsapp-fila-envio.mjs
+ *   NODE_ENV=test ORVILA_TEST_MEMORY=1 node scripts/test-whatsapp-fila-envio.mjs
  */
 import assert from 'node:assert/strict';
 import { createSendQueue } from '../server/baileys.mjs';

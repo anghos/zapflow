@@ -1,10 +1,10 @@
-﻿# ZapFlow no Mac
+﻿# Orvila CRM no Mac
 
 1. Descompacta este zip
 2. No Terminal, dentro da pasta:
 
 \\\ash
-cd ~/Downloads/zapflow-ai   # ou o caminho onde extraiu
+cd ~/Downloads/orvila-ai   # ou o caminho onde extraiu
 npm install
 npm start
 \\\

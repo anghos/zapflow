@@ -18,7 +18,7 @@ raio_controle: 8px
 raio_card: 12px
 ---
 
-# DESIGN.md — ZapFlow OS
+# DESIGN.md — Orvila CRM
 
 ## 1. A Ficha
 - **O que é:** CRM local-first de WhatsApp com prontuário vivo do cliente, fluxograma visual de agentes, pacotes por nicho e servidor MCP.

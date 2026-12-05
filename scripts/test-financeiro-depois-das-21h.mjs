@@ -1,6 +1,6 @@
 /**
  * Das 21h à meia-noite de Brasília o ISO em UTC já é o dia seguinte. O financeiro tem que usar o dia da operação.
- *   NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 node scripts/test-financeiro-depois-das-21h.mjs
+ *   NODE_ENV=test ORVILA_TEST_MEMORY=1 node scripts/test-financeiro-depois-das-21h.mjs
  */
 import assert from 'node:assert/strict';
 import { localDay, operationTimezone } from '../server/db.mjs';

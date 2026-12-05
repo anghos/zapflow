@@ -1,6 +1,6 @@
-# Auditoria ZapFlow OS — índice
+# Auditoria Orvila CRM — índice
 
-Documentação técnica gerada por inspeção do código em `/Users/matheus/Desktop/zapflow-ai` (**sem alteração de runtime da aplicação**; apenas estes arquivos em `docs/audit/`).
+Documentação técnica gerada por inspeção do código em `/Users/matheus/Desktop/orvila-ai` (**sem alteração de runtime da aplicação**; apenas estes arquivos em `docs/audit/`).
 
 Objetivo: permitir a um arquiteto entender o sistema e planejar a evolução da **Consulta**.
 

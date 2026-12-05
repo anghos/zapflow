@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Check, ExternalLink, Heart } from 'lucide-react';
-import { ZapFlowLogo } from './ZapFlowLogo';
+import { OrvilaLogo } from './OrvilaLogo';
 
 export interface ItemPedagio {
   id: string;
@@ -16,7 +16,7 @@ const ITENS_PEDAGIO: ItemPedagio[] = [
     id: 'grupo',
     tag: 'WA',
     titulo: 'Entrar no grupo do WhatsApp',
-    texto: 'Onde a galera troca automação, tira dúvida do ZapFlow e recebe as novidades primeiro.',
+    texto: 'Onde a galera troca automação, tira dúvida do Orvila CRM e recebe as novidades primeiro.',
     acao: 'Entrar',
     link: 'https://chat.whatsapp.com/Ls9XNiIPoM0LmLYgsHRfPV',
   },
@@ -24,7 +24,7 @@ const ITENS_PEDAGIO: ItemPedagio[] = [
     id: 'achilles',
     tag: 'X',
     titulo: 'Seguir o @achillessjunior no X',
-    texto: 'O amigo que bancou a reta final do ZapFlow. Sem ele o projeto não saía. Segue lá.',
+    texto: 'O amigo que bancou a reta final do Orvila CRM. Sem ele o projeto não saía. Segue lá.',
     acao: 'Seguir',
     link: 'https://x.com/achillessjunior',
   },
@@ -70,7 +70,7 @@ const ITENS_PEDAGIO: ItemPedagio[] = [
   },
 ];
 
-const STORAGE_KEY = 'zapflow:pedagio';
+const STORAGE_KEY = 'orvila:pedagio';
 
 export const PedagioModule: React.FC = () => {
   const [pagos, setPagos] = useState<string[]>([]);
@@ -106,10 +106,10 @@ export const PedagioModule: React.FC = () => {
         <div className="pedagio-dots" aria-hidden="true" />
 
         <div className="pedagio-inner">
-          {/* Ilustração editorial da cancela + logo ZapFlow */}
+          {/* Ilustração editorial da cancela + logo Orvila CRM */}
           <div className="pedagio-hero-art">
             <div className="pedagio-avatar-wrap">
-              <ZapFlowLogo size={54} />
+              <OrvilaLogo size={54} />
             </div>
             <div className={`pedagio-gate-wrap ${liberado ? 'is-open' : ''}`}>
               <svg
@@ -141,7 +141,7 @@ export const PedagioModule: React.FC = () => {
             <span className="pedagio-kicker">Pedágio</span>
             <h1 className="pedagio-title">Aqui ninguém passa sem pagar o pedágio.</h1>
             <p className="pedagio-sub">
-              O ZapFlow é aberto e grátis para sempre. O pedágio é outro: não custa nada e ajuda quem faz e quem está começando.
+              O Orvila CRM é aberto e grátis para sempre. O pedágio é outro: não custa nada e ajuda quem faz e quem está começando.
             </p>
 
             <a className="pedagio-dedica" href="https://x.com/achillessjunior" target="_blank" rel="noreferrer">
@@ -150,7 +150,7 @@ export const PedagioModule: React.FC = () => {
               </span>
               <span>
                 <strong>Este projeto é dedicado ao Achilles.</strong>
-                <small>Ele acreditou no ZapFlow e mandou o que faltava pra ele sair do papel. Obrigado, irmão. @achillessjunior</small>
+                <small>Ele acreditou no Orvila CRM e mandou o que faltava pra ele sair do papel. Obrigado, irmão. @achillessjunior</small>
               </span>
             </a>
 
@@ -190,7 +190,7 @@ export const PedagioModule: React.FC = () => {
             </div>
 
             <p className="pedagio-terms">
-              Ao usar o ZapFlow você concorda com os{' '}
+              Ao usar o Orvila CRM você concorda com os{' '}
               <a href="/termos-de-uso.html" target="_blank" rel="noreferrer">Termos de Uso</a>.
             </p>
           </div>

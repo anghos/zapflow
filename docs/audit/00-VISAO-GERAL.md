@@ -1,10 +1,10 @@
-# Visão geral do ZapFlow OS
+# Visão geral do Orvila CRM
 
-Documento de auditoria (somente leitura do código). Projeto em `/Users/matheus/Desktop/zapflow-ai`.
+Documento de auditoria (somente leitura do código). Projeto em `/Users/matheus/Desktop/orvila-ai`.
 
 ## O que é
 
-CRM operacional local focado em WhatsApp + funil + financeiro leve + **Consulta** (console de investigação NL sobre APIs públicas e dados do próprio CRM). Marca na UI: “ZapFlow PRO / Operação local”.
+CRM operacional local focado em WhatsApp + funil + financeiro leve + **Consulta** (console de investigação NL sobre APIs públicas e dados do próprio CRM). Marca na UI: “Orvila CRM PRO / Operação local”.
 
 ## Stack
 
@@ -25,14 +25,14 @@ Dependências relevantes: ver `package.json`. Sem Redis, sem fila, sem Postgres,
 - **Monólito local:** um processo Node escuta `HOST` (default `0.0.0.0`) porta `4180`.
 - **SPA** React consome `/api/*`.
 - **Módulos de domínio** em `server/*.mjs`; inteligência da Consulta em `server/intel/*`.
-- **Estado UI** de navegação em `localStorage` (`zapflow-nav`, tema, prompts da Consulta).
+- **Estado UI** de navegação em `localStorage` (`orvila-nav`, tema, prompts da Consulta).
 
 Não há filas assíncronas dedicadas: trabalho é request/response + eventos do socket Baileys.
 
 ## Estrutura de diretórios (relevante)
 
 ```
-zapflow-ai/
+orvila-ai/
   src/                 # React (App.tsx = shell + módulos)
   server/              # Express + domínio
     intel/             # Reasoner, tools, graph, memory, search

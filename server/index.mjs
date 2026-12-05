@@ -124,7 +124,7 @@ registerTrackingRoutes(app, {
   getConnectedNumber: () => String(getWhatsAppStatus()?.connectedUser?.id || '').split(/[:@]/)[0],
 });
 
-// --- Conexões, API e chaves, Conta/Sistema, Travas e Onboarding (Garimpo -> ZapFlow) ---
+// --- Conexões, API e chaves, Conta/Sistema, Travas e Onboarding (Garimpo -> Orvila CRM) ---
 registerSystemRoutes(app, {
   getWhatsAppStatus,
   getVoiceConfig,
@@ -305,7 +305,7 @@ app.get('/api/bootstrap', async (req, res) => {
     headers: JSON.parse(t.headers_json || '{}'),
   }));
   const aiCfg = getSetting('ai_config', {});
-  const pixCfg = getSetting('pix_config', { key: '', merchantName: 'ZAPFLOW', city: 'SAO PAULO' });
+  const pixCfg = getSetting('pix_config', { key: '', merchantName: 'ORVILA CRM', city: 'SAO PAULO' });
   const voiceStatus = await getVoiceStudioStatus();
   const whatsappStatus = getWhatsAppStatus();
   const googleCalendar = getGoogleCalendarStatus(origin);
@@ -379,7 +379,7 @@ app.post('/api/settings/voice', (req, res) => {
 app.post('/api/settings/pix', (req, res) => {
   const next = {
     key: String(req.body?.key || '').trim(),
-    merchantName: String(req.body?.merchantName || 'ZAPFLOW').trim(),
+    merchantName: String(req.body?.merchantName || 'ORVILA CRM').trim(),
     city: String(req.body?.city || 'SAO PAULO').trim(),
   };
   setSetting('pix_config', next);
@@ -425,7 +425,7 @@ app.post('/api/settings/ai', (req, res) => {
 
 app.post('/api/settings/ai/test', async (_req, res) => {
   const r = await callBYOK({
-    system: 'Responda apenas: OK ZapFlow conectado!',
+    system: 'Responda apenas: OK Orvila CRM conectado!',
     messages: [{ role: 'user', content: 'Teste de conexão' }],
     maxTokens: 30,
     telemetry: { module: 'settings', feature: 'connection_test' },
@@ -880,7 +880,7 @@ app.post('/api/custom-tools/:id/test', async (req, res) => {
   const headers = tool.headers_json
     ? JSON.parse(tool.headers_json || '{}')
     : { ...(tool.headers || {}) };
-  if (!headers['User-Agent']) headers['User-Agent'] = 'ZapFlowOS/1.0 (+https://zapflow.local)';
+  if (!headers['User-Agent']) headers['User-Agent'] = 'OrvilaCRM/1.0 (+https://orvila.local)';
   const bodyTemplate = tool.body_template || tool.bodyTemplate || '';
   const started = Date.now();
   try {
@@ -1033,7 +1033,7 @@ app.post('/api/contacts/:id/send-audio', async (req, res) => {
 app.post('/api/contacts/:id/pix', async (req, res) => {
   const contact = db.prepare('SELECT * FROM contacts WHERE id = ?').get(req.params.id);
   if (!contact) return res.status(404).json({ error: 'Contato não encontrado' });
-  const pixCfg = getSetting('pix_config', { key: '', merchantName: 'ZAPFLOW', city: 'SAO PAULO' });
+  const pixCfg = getSetting('pix_config', { key: '', merchantName: 'ORVILA CRM', city: 'SAO PAULO' });
   const key = String(req.body?.key || pixCfg.key || '').trim();
   const amount = Number(req.body?.amount ?? contact.deal_value ?? 0);
   const description = String(req.body?.description || `Cobrança ${contact.name}`).trim();
@@ -1682,9 +1682,9 @@ app.post('/api/packs/nutri', (req, res) => res.json(runNutriAssessment(req.body 
 
 // --- Static frontend ---
 // Unknown API routes must never fall through to the SPA's HTML document.
-app.use('/api', (_req, res) => res.status(404).json({ error: 'Rota de API não encontrada. Reinicie o servidor do ZapFlow e atualize a página.' }));
+app.use('/api', (_req, res) => res.status(404).json({ error: 'Rota de API não encontrada. Reinicie o servidor do Orvila CRM e atualize a página.' }));
 app.use('/api', (error, _req, res, _next) => {
-  console.error('[ZapFlow API]', error.message);
+  console.error('[Orvila CRM API]', error.message);
   res.status(error.status || 500).json({ error: error.status === 400 ? 'Dados inválidos na solicitação.' : 'Não foi possível salvar. Consulte o terminal do servidor.' });
 });
 if (fs.existsSync(DIST_DIR)) {
@@ -1696,8 +1696,8 @@ if (fs.existsSync(DIST_DIR)) {
 
 const HOST = process.env.HOST || '0.0.0.0';
 app.listen(PORT, HOST, () => {
-  console.log(`[ZapFlow OS] rodando em http://127.0.0.1:${PORT} (bind ${HOST})`);
-  console.log(`[ZapFlow OS] MCP server em http://127.0.0.1:${PORT}/mcp`);
+  console.log(`[Orvila CRM] rodando em http://127.0.0.1:${PORT} (bind ${HOST})`);
+  console.log(`[Orvila CRM] MCP server em http://127.0.0.1:${PORT}/mcp`);
   // Depois de reiniciar (deploy, queda de energia), o WhatsApp por QR volta sozinho.
   if (process.env.NODE_ENV !== 'test' && getActiveWhatsAppProvider() === 'baileys') {
     resumeSavedSession().catch((err) => console.error('[baileys] não reconectou a sessão salva:', err?.message || err));

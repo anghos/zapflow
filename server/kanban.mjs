@@ -1,5 +1,5 @@
 // ============================================================================
-// ZapFlow OS — Motor de Kanban Comercial & Operacional
+// Orvila CRM — Motor de Kanban Comercial & Operacional
 // Persistência transacional de etapas e ordenação (sort_order), histórico
 // auditável (kanban_history), validações reais e sincronização coerente
 // com Clientes, Propostas, Pedidos e Financeiro 3.0 (sem forjar pagamento).

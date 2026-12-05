@@ -1,6 +1,6 @@
 # Mapa de módulos (navegação)
 
-Fonte: `src/App.tsx` (`NavTab`, `agentsSubTab`, `connSubTab`, `cashSubTab`). Persistência de aba: `localStorage` `zapflow-nav`.
+Fonte: `src/App.tsx` (`NavTab`, `agentsSubTab`, `connSubTab`, `cashSubTab`). Persistência de aba: `localStorage` `orvila-nav`.
 
 ## Dashboard (`tab=dashboard`)
 
@@ -77,7 +77,7 @@ Rail também expõe atalho direto “Consulta”.
 
 ## Outros componentes
 
-- `ZapFlowLogo` — hero animado Consulta.
+- `OrvilaLogo` — hero animado Consulta.
 - `LeadOpsMap` — board ops na bolha.
 - `ConsultMindMap` — grafo visual.
 - `VoiceMessagePlayer` — playback áudio.

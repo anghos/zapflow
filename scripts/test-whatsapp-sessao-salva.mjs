@@ -1,7 +1,7 @@
 /**
  * Sem sessão do QR salva, subir o servidor não tenta conectar no WhatsApp.
  * (Com sessão salva, chama o mesmo connectWhatsApp() do botão "Conectar".)
- *   NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 node scripts/test-whatsapp-sessao-salva.mjs
+ *   NODE_ENV=test ORVILA_TEST_MEMORY=1 node scripts/test-whatsapp-sessao-salva.mjs
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

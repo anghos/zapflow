@@ -1,12 +1,12 @@
 /**
  * IA no WhatsApp com Claude 5.x: falha não vira resposta pronta, conversa no formato que a API aceita,
  * espaço para o raciocínio, data e hora no prompt e ferramenta de nicho só com o pacote ligado.
- *   NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 node scripts/test-ia-claude-e-pacotes.mjs
+ *   NODE_ENV=test ORVILA_TEST_MEMORY=1 node scripts/test-ia-claude-e-pacotes.mjs
  */
 import assert from 'node:assert/strict';
 
-if (process.env.NODE_ENV !== 'test' || process.env.ZAPFLOW_TEST_MEMORY !== '1') {
-  throw new Error('Execute com NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 para usar o banco isolado em memória.');
+if (process.env.NODE_ENV !== 'test' || process.env.ORVILA_TEST_MEMORY !== '1') {
+  throw new Error('Execute com NODE_ENV=test ORVILA_TEST_MEMORY=1 para usar o banco isolado em memória.');
 }
 
 const { db, setSetting } = await import('../server/db.mjs');

@@ -723,7 +723,7 @@ export function TrackingModule({
               </div>
             </div>
             {links.length === 0 ? (
-              <p className="cli-d-muted">Esta campanha roda sem link ZapFlow (rastreio por UTM, importação ou API).</p>
+              <p className="cli-d-muted">Esta campanha roda sem link Orvila CRM (rastreio por UTM, importação ou API).</p>
             ) : (
               <div className="trk-flat-list">
                 {links.map((l: any) => {
@@ -2718,7 +2718,7 @@ export function TrackingModule({
                         </div>
                         {Boolean(s.consent_mode) && (
                           <p className="trk-setup-hint">
-                            Após aceite no site, libere a coleta com <code>window.__ZAPFLOW_CONSENT__ = true; window.ZapFlowTrack?.grantConsent()</code>.
+                            Após aceite no site, libere a coleta com <code>window.__ORVILA_CONSENT__ = true; window.OrvilaTrack?.grantConsent()</code>.
                           </p>
                         )}
                       </div>

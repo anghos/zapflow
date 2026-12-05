@@ -71,7 +71,7 @@ export const CONNECTION_GROUPS = [
   {
     id: 'whatsapp',
     nome: 'WhatsApp',
-    pergunta: 'Por onde o ZapFlow conversa no WhatsApp?',
+    pergunta: 'Por onde o Orvila CRM conversa no WhatsApp?',
     multiplo: true,
     provedores: [
       {
@@ -112,7 +112,7 @@ export const CONNECTION_GROUPS = [
         campos: [
           { id: 'url', rotulo: 'URL da Evolution', tipo: 'url', exemplo: 'https://evolution.seudominio.com' },
           { id: 'apiKey', rotulo: 'API key', secreto: true },
-          { id: 'instancia', rotulo: 'Nome da instância', exemplo: 'zapflow' },
+          { id: 'instancia', rotulo: 'Nome da instância', exemplo: 'orvila' },
         ],
       },
       {
@@ -239,7 +239,7 @@ export const CONNECTION_GROUPS = [
   {
     id: 'voz',
     nome: 'Voz',
-    pergunta: 'Quem fala quando o ZapFlow manda áudio no WhatsApp?',
+    pergunta: 'Quem fala quando o Orvila CRM manda áudio no WhatsApp?',
     multiplo: true,
     provedores: [
       {
@@ -341,7 +341,7 @@ export const CONNECTION_GROUPS = [
         resumo: 'Sem intermediário: gera QR Code e copia-e-cola com sua chave Pix direto no CRM.',
         campos: [
           { id: 'chave', rotulo: 'Chave Pix', exemplo: 'e-mail, celular, CPF/CNPJ ou aleatória' },
-          { id: 'nome', rotulo: 'Nome de quem recebe', exemplo: 'ZAPFLOW' },
+          { id: 'nome', rotulo: 'Nome de quem recebe', exemplo: 'ORVILA CRM' },
           { id: 'cidade', rotulo: 'Cidade', exemplo: 'SAO PAULO' },
         ],
       },
@@ -392,7 +392,7 @@ export const CONNECTION_GROUPS = [
         ondePegar: { texto: 'Resend → API Keys', link: 'https://resend.com/api-keys' },
         campos: [
           { id: 'apiKey', rotulo: 'API key', secreto: true, exemplo: 're_…' },
-          { id: 'remetente', rotulo: 'Remetente', tipo: 'email', exemplo: 'ZapFlow <avisos@seudominio.com>' },
+          { id: 'remetente', rotulo: 'Remetente', tipo: 'email', exemplo: 'Orvila CRM <avisos@seudominio.com>' },
         ],
       },
     ],
@@ -416,12 +416,12 @@ export const CONNECTION_GROUPS = [
   {
     id: 'mcp',
     nome: 'MCP Local',
-    pergunta: 'Conecte Claude Code, Codex, Cursor ou OpenBot ao ZapFlow',
+    pergunta: 'Conecte Claude Code, Codex, Cursor ou OpenBot ao Orvila CRM',
     multiplo: false,
     provedores: [
       {
         id: 'mcp_local',
-        nome: 'Servidor MCP do ZapFlow',
+        nome: 'Servidor MCP do Orvila CRM',
         resumo: 'Expõe contatos, funil, propostas, agenda, pedidos e Consulta direto para agentes externos.',
         nativo: true,
         campos: [],
@@ -496,7 +496,7 @@ export const CONNECTION_GROUPS = [
         nome: 'Webhooks & API de Eventos',
         resumo: 'Dispara eventos comerciais assinados para seu data warehouse, n8n ou Make.',
         campos: [
-          { id: 'endpointUrl', rotulo: 'URL HTTPS de destino', tipo: 'url', exemplo: 'https://hooks.seudominio.com/zapflow' },
+          { id: 'endpointUrl', rotulo: 'URL HTTPS de destino', tipo: 'url', exemplo: 'https://hooks.seudominio.com/orvila' },
           { id: 'signingSecret', rotulo: 'Segredo HMAC (opcional)', secreto: true, opcional: true },
         ],
       },
@@ -522,7 +522,7 @@ export const CONNECTION_GROUPS = [
         nome: 'Webhook de Automação (n8n / Make / ERP)',
         resumo: 'URL padrão para disparos externos a partir da Consulta, Agentes e Fluxograma.',
         campos: [
-          { id: 'url', rotulo: 'URL do Webhook', tipo: 'url', exemplo: 'https://n8n.seudominio.com/webhook/zapflow' },
+          { id: 'url', rotulo: 'URL do Webhook', tipo: 'url', exemplo: 'https://n8n.seudominio.com/webhook/orvila' },
           { id: 'token', rotulo: 'Bearer / Header Secret (opcional)', secreto: true, opcional: true },
         ],
       },
@@ -546,18 +546,18 @@ export const API_V1_ROUTES = [
 ];
 
 const DEFAULT_SYSTEM_CONFIG = {
-  operatorName: 'Operador ZapFlow',
-  operatorEmail: 'operacao@zapflow.local',
+  operatorName: 'Operador Orvila CRM',
+  operatorEmail: 'operacao@orvila.local',
   operatorRole: 'Responsável pela operação',
   operatorPhone: '',
   operatorBio: '',
   operatorAvatar: '',
-  systemName: 'ZapFlow OS',
+  systemName: 'Orvila CRM',
   appUrl: '',
   proposalValidityDays: 7,
   defaultNiche: 'geral',
   operators: [
-    { id: 'op_owner', name: 'Operador ZapFlow', email: 'operacao@zapflow.local', role: 'owner', createdAt: new Date().toISOString() },
+    { id: 'op_owner', name: 'Operador Orvila CRM', email: 'operacao@orvila.local', role: 'owner', createdAt: new Date().toISOString() },
   ],
 };
 
@@ -744,7 +744,7 @@ function buildConnectionsSummary(deps, req) {
       }
     }
 
-    // Sync native ZapFlow configs so existing setups appear connected immediately
+    // Sync native Orvila CRM configs so existing setups appear connected immediately
     if (g.id === 'whatsapp') {
       if (!ativo && waStatus?.status === 'connected') ativo = 'baileys';
       if (waStatus?.status === 'connected') {
@@ -779,7 +779,7 @@ function buildConnectionsSummary(deps, req) {
       if (!provedores.pix_manual) {
         provedores.pix_manual = {
           chave: { preenchido: true, mostra: pixCfg.key },
-          nome: { preenchido: true, mostra: pixCfg.merchantName || 'ZAPFLOW' },
+          nome: { preenchido: true, mostra: pixCfg.merchantName || 'ORVILA CRM' },
           cidade: { preenchido: true, mostra: pixCfg.city || 'SAO PAULO' },
         };
       }
@@ -818,10 +818,10 @@ function syncToNativeConfig(groupId, providerId, plainValues) {
       baseUrl: plainValues.url || prev.baseUrl || '',
     });
   } else if (groupId === 'checkout' && providerId === 'pix_manual') {
-    const prev = getSetting('pix_config', { key: '', merchantName: 'ZAPFLOW', city: 'SAO PAULO' });
+    const prev = getSetting('pix_config', { key: '', merchantName: 'ORVILA CRM', city: 'SAO PAULO' });
     setSetting('pix_config', {
       key: plainValues.chave ?? prev.key,
-      merchantName: plainValues.nome || prev.merchantName || 'ZAPFLOW',
+      merchantName: plainValues.nome || prev.merchantName || 'ORVILA CRM',
       city: plainValues.cidade || prev.city || 'SAO PAULO',
     });
   } else if (groupId === 'voz') {
@@ -853,7 +853,7 @@ export function authenticateApiKey(req, res, next) {
 }
 
 export function registerSystemRoutes(app, deps) {
-  // --- Conexões (Garimpo pattern adapted to ZapFlow) ---
+  // --- Conexões (Garimpo pattern adapted to Orvila CRM) ---
   app.get('/api/system/connections', (req, res) => {
     res.json({ ok: true, ...buildConnectionsSummary(deps, req) });
   });
@@ -959,7 +959,7 @@ export function registerSystemRoutes(app, deps) {
       if (groupId === 'checkout' && providerId === 'pix_manual') {
         const pix = getSetting('pix_config', {});
         if (!pix?.key) return res.json({ ok: false, error: 'Informe sua chave Pix antes de testar.' });
-        return res.json({ ok: true, message: `Pix direto válido para ${pix.merchantName || 'ZAPFLOW'} (${pix.key}).` });
+        return res.json({ ok: true, message: `Pix direto válido para ${pix.merchantName || 'ORVILA CRM'} (${pix.key}).` });
       }
       if (groupId === 'mcp') {
         return res.json({ ok: true, message: `Servidor MCP local ativo com ${deps.mcpToolsCount} ferramentas.` });
@@ -980,7 +980,7 @@ export function registerSystemRoutes(app, deps) {
     const keys = db.prepare('SELECT id, name, prefix, active, last_used_at, created_at FROM api_keys ORDER BY created_at DESC').all().map((k) => ({ ...k }));
     const base = getBaseUrl(req);
     const prompt = [
-      `Você opera o CRM ZapFlow em ${base}.`,
+      `Você opera o Orvila CRM em ${base}.`,
       `1. Leia GET ${base}/api/v1 para descobrir todas as rotas disponíveis.`,
       `2. Consulte contatos, propostas, agenda e pedidos antes de agir.`,
       `3. Use sempre o header Authorization: Bearer <CHAVE>.`,

@@ -1,5 +1,5 @@
 /**
- * ZapFlow Rastreamento 3.0 — Rotas HTTP (Admin + Superfície Pública Isolada /t/*)
+ * Orvila CRM Rastreamento 3.0 — Rotas HTTP (Admin + Superfície Pública Isolada /t/*)
  */
 import crypto from 'node:crypto';
 import { db, uid } from './db.mjs';
@@ -76,9 +76,9 @@ export function registerTrackingV3Routes(app, { getTrackingConfig } = {}) {
     }
 
     let signed = false;
-    const signature = req.get('x-zapflow-signature');
+    const signature = req.get('x-orvila-signature') || req.get('x-zapflow-signature');
     if (signature) {
-      const timestamp = req.get('x-zapflow-timestamp') || '';
+      const timestamp = req.get('x-orvila-timestamp') || req.get('x-zapflow-timestamp') || '';
       const secret = process.env.TRACKING_EVENT_SECRET;
       if (!secret || !/^\d{10}$/.test(timestamp) || Math.abs(Date.now()/1000 - Number(timestamp)) > 300 || !/^[0-9a-f]{64}$/i.test(signature) || !b.event_id)
         return res.status(403).json({ok:false,error:'Assinatura ou validade do evento inválida.'});

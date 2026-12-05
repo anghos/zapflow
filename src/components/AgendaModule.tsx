@@ -17,7 +17,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { BootstrapData, MeetingItem } from '../types';
-import { emitZapFlowSync } from '../lib/liveSync';
+import { emitOrvilaSync } from '../lib/liveSync';
 
 interface AvailabilitySlot {
   start: string;
@@ -148,7 +148,7 @@ export function AgendaModule({
       } else {
         await reloadBootstrap();
         await loadAvailability(selectedDay, Number(formDuration) || 30);
-        emitZapFlowSync(['agenda', 'dashboard']);
+        emitOrvilaSync(['agenda', 'dashboard']);
         toast(`Google Calendar sincronizado: +${out.created} novo(s), ${out.updated} atualizado(s), ${out.canceled} cancelado(s).`);
       }
     } catch {
@@ -197,7 +197,7 @@ export function AgendaModule({
       setFormNotes('');
       setFormManualMeet('');
       await reloadBootstrap();
-      emitZapFlowSync(['agenda', 'kanban', 'dashboard']);
+      emitOrvilaSync(['agenda', 'kanban', 'dashboard']);
       if (out.googleSyncWarning) {
         toast(out.googleSyncWarning);
       } else if (out.meeting?.meet_url) {
@@ -232,7 +232,7 @@ export function AgendaModule({
       setSelectedMeeting(out.meeting);
       setSelectedDay(reschedDate.slice(0, 10));
       await reloadBootstrap();
-      emitZapFlowSync(['agenda', 'dashboard']);
+      emitOrvilaSync(['agenda', 'dashboard']);
       const hr = await fetch(`/api/meetings/${selectedMeeting.id}/history`);
       const ho = await hr.json();
       if (ho.ok) setMeetingHistory(ho.history || []);
@@ -255,7 +255,7 @@ export function AgendaModule({
       if (out.ok) {
         setSelectedMeeting(out.meeting);
         await reloadBootstrap();
-        emitZapFlowSync(['agenda', 'dashboard']);
+        emitOrvilaSync(['agenda', 'dashboard']);
         toast('Reunião marcada como realizada.');
       }
     } finally {
@@ -279,7 +279,7 @@ export function AgendaModule({
       }
       setSelectedMeeting(out.meeting);
       await reloadBootstrap();
-      emitZapFlowSync(['agenda', 'dashboard']);
+      emitOrvilaSync(['agenda', 'dashboard']);
       toast('Reunião cancelada e sincronizada.');
     } finally {
       setSaving(false);

@@ -37,9 +37,9 @@ import {
 } from 'lucide-react';
 import type { BootstrapData, Contact, KanbanHistoryItem, OrderItem } from '../types';
 import { EnergyBar, RingGauge, SegmentBlocks } from './BentoWidgets';
-import { emitZapFlowSync } from '../lib/liveSync';
+import { emitOrvilaSync } from '../lib/liveSync';
 
-const KANBAN_MIME = 'application/x-zapflow-kanban';
+const KANBAN_MIME = 'application/x-orvila-kanban';
 
 const fmtMoney = (v: number) =>
   Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2 });
@@ -274,7 +274,7 @@ export function KanbanModule({
         throw new Error(out.error || 'Não foi possível movimentar o registro.');
       }
       await reloadBootstrap();
-      emitZapFlowSync(['kanban', 'finance', 'customers', 'dashboard']);
+      emitOrvilaSync(['kanban', 'finance', 'customers', 'dashboard']);
       if (historyOpen) await loadHistory();
 
       if (out.paymentNotice) {
@@ -306,7 +306,7 @@ export function KanbanModule({
         return;
       }
       await reloadBootstrap();
-      emitZapFlowSync(['kanban']);
+      emitOrvilaSync(['kanban']);
       toast(msg);
     } catch {
       toast('Falha ao salvar etapas.');
@@ -693,7 +693,7 @@ export function KanbanModule({
                 setShowNewOrder(false);
                 setFunnelMode('operacional');
                 await reloadBootstrap();
-                emitZapFlowSync(['kanban', 'finance', 'catalog', 'dashboard']);
+                emitOrvilaSync(['kanban', 'finance', 'catalog', 'dashboard']);
                 if (out.lowStockAlert) {
                   toast(`Estoque baixo: ${out.lowStockAlert.name} (${out.lowStockAlert.stock} un.) — título a receber lançado no Financeiro.`);
                 } else {

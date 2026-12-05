@@ -1,11 +1,11 @@
 /**
  * A Consulta lista as objeções dos clientes (preço, "depois", concorrente, dúvida) sem quebrar.
- *   NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 node scripts/test-consulta-objecoes.mjs
+ *   NODE_ENV=test ORVILA_TEST_MEMORY=1 node scripts/test-consulta-objecoes.mjs
  */
 import assert from 'node:assert/strict';
 
-if (process.env.NODE_ENV !== 'test' || process.env.ZAPFLOW_TEST_MEMORY !== '1') {
-  throw new Error('Execute com NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 para usar o banco isolado em memória.');
+if (process.env.NODE_ENV !== 'test' || process.env.ORVILA_TEST_MEMORY !== '1') {
+  throw new Error('Execute com NODE_ENV=test ORVILA_TEST_MEMORY=1 para usar o banco isolado em memória.');
 }
 
 const { db, uid } = await import('../server/db.mjs');

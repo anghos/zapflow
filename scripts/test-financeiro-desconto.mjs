@@ -1,11 +1,11 @@
 /**
  * Desconto, taxa e imposto não podem ser negativos, e o desconto não passa do valor.
- *   NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 node scripts/test-financeiro-desconto.mjs
+ *   NODE_ENV=test ORVILA_TEST_MEMORY=1 node scripts/test-financeiro-desconto.mjs
  */
 import assert from 'node:assert/strict';
 
-if (process.env.NODE_ENV !== 'test' || process.env.ZAPFLOW_TEST_MEMORY !== '1') {
-  throw new Error('Execute com NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 para usar o banco isolado em memória.');
+if (process.env.NODE_ENV !== 'test' || process.env.ORVILA_TEST_MEMORY !== '1') {
+  throw new Error('Execute com NODE_ENV=test ORVILA_TEST_MEMORY=1 para usar o banco isolado em memória.');
 }
 
 const { createFinancialEntry } = await import('../server/finance-v3.mjs');

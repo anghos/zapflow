@@ -3,13 +3,13 @@
  * Roda exclusivamente em SQLite :memory: (jamais toca em data/crm.sqlite).
  */
 process.env.NODE_ENV = 'test';
-process.env.ZAPFLOW_TEST_MEMORY = '1';
+process.env.ORVILA_TEST_MEMORY = '1';
 
 import assert from 'node:assert/strict';
 
 const { db, DB_PATH, setSetting, uid } = await import('../server/db.mjs');
 if (DB_PATH !== ':memory:') {
-  throw new Error(`ABORTADO: banco não está em memória (${DB_PATH}). Rode com NODE_ENV=test ZAPFLOW_TEST_MEMORY=1.`);
+  throw new Error(`ABORTADO: banco não está em memória (${DB_PATH}). Rode com NODE_ENV=test ORVILA_TEST_MEMORY=1.`);
 }
 
 const {

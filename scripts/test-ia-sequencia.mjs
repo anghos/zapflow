@@ -1,12 +1,12 @@
 /**
  * Mensagens seguidas do cliente: a IA responde uma vez só, lendo a sequência inteira,
  * e não responde se o atendente assumir a conversa durante a espera.
- *   NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 node scripts/test-ia-sequencia.mjs
+ *   NODE_ENV=test ORVILA_TEST_MEMORY=1 node scripts/test-ia-sequencia.mjs
  */
 import assert from 'node:assert/strict';
 
-if (process.env.NODE_ENV !== 'test' || process.env.ZAPFLOW_TEST_MEMORY !== '1') {
-  throw new Error('Execute com NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 para usar o banco isolado em memória.');
+if (process.env.NODE_ENV !== 'test' || process.env.ORVILA_TEST_MEMORY !== '1') {
+  throw new Error('Execute com NODE_ENV=test ORVILA_TEST_MEMORY=1 para usar o banco isolado em memória.');
 }
 
 const { db } = await import('../server/db.mjs');

@@ -1,5 +1,5 @@
-// Redefine a senha de um admin do ZapFlow direto no banco desta máquina.
-// Para quem esqueceu a senha: só funciona com acesso ao computador/servidor onde o ZapFlow roda.
+// Redefine a senha de um admin do Orvila CRM direto no banco desta máquina.
+// Para quem esqueceu a senha: só funciona com acesso ao computador/servidor onde o Orvila CRM roda.
 // Uso: npm run redefinir-senha            (pergunta a conta e a senha nova, sem mostrar na tela)
 //      npm run redefinir-senha -- email@exemplo.com
 // Todas as sessões abertas são encerradas: é preciso entrar de novo em todos os aparelhos.
@@ -33,11 +33,11 @@ function finish(code = 0) {
 
 const users = db.prepare('SELECT id, name, email FROM auth_users ORDER BY created_at').all();
 if (!users.length) {
-  console.log('Ainda não existe conta neste ZapFlow. Abra o painel no navegador para criar a primeira.');
+  console.log('Ainda não existe conta neste Orvila CRM. Abra o painel no navegador para criar a primeira.');
   finish(0);
 }
 
-console.log('Contas deste ZapFlow:');
+console.log('Contas deste Orvila CRM:');
 users.forEach((u, i) => console.log(`  ${i + 1}. ${u.email} (${u.name})`));
 
 let user = null;

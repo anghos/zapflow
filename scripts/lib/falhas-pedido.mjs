@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 assert.equal(process.env.NODE_ENV, 'test');
-assert.equal(process.env.ZAPFLOW_TEST_MEMORY, '1');
+assert.equal(process.env.ORVILA_TEST_MEMORY, '1');
 const { DB_PATH, db } = await import('../../server/db.mjs');
 assert.equal(DB_PATH, ':memory:');
 await import('../../server/kanban.mjs');

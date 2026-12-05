@@ -1,12 +1,12 @@
 /**
- * ZapFlow Financeiro 3.0 — Validação Funcional Completa (18 cenários obrigatórios).
+ * Orvila CRM Financeiro 3.0 — Validação Funcional Completa (18 cenários obrigatórios).
  * Executar SEMPRE isolado em memória:
- *   NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 node scripts/test-finance-3.0.mjs
+ *   NODE_ENV=test ORVILA_TEST_MEMORY=1 node scripts/test-finance-3.0.mjs
  */
 import assert from 'node:assert/strict';
 
-if (process.env.NODE_ENV !== 'test' || process.env.ZAPFLOW_TEST_MEMORY !== '1') {
-  throw new Error('Execute com NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 para usar o banco isolado em memória.');
+if (process.env.NODE_ENV !== 'test' || process.env.ORVILA_TEST_MEMORY !== '1') {
+  throw new Error('Execute com NODE_ENV=test ORVILA_TEST_MEMORY=1 para usar o banco isolado em memória.');
 }
 
 import { db, uid } from '../server/db.mjs';
@@ -40,7 +40,7 @@ import {
 import { recordTouchpoint } from '../server/tracking-v3.mjs';
 import { reason } from '../server/intel/reasoner.mjs';
 
-console.log('=== ZapFlow Financeiro 3.0 — Validação Funcional (18 cenários) ===');
+console.log('=== Orvila CRM Financeiro 3.0 — Validação Funcional (18 cenários) ===');
 
 // Limpa seed demo no banco em memória para validar base zerada com exatidão
 db.exec('DELETE FROM fin_entries; DELETE FROM orders; DELETE FROM expenses; DELETE FROM proposals;');

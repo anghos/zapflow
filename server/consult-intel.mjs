@@ -737,7 +737,7 @@ function buildSeedNotes(entities) {
   if (entities.address) bits.push(entities.address);
   if (entities.processNumber) bits.push(`Processo ${entities.processNumber}`);
   if (entities.sites?.length) bits.push(`Site ${entities.sites.join(', ')}`);
-  bits.push('Origem: Consulta ZapFlow');
+  bits.push('Origem: Consulta Orvila CRM');
   return bits.join(' · ').slice(0, 500);
 }
 

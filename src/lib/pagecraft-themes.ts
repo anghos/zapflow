@@ -1,4 +1,5 @@
 import { FONT_PAIRS, PALETTES, type FontPair, type ThemePalette } from './pagecraft-themes-data';
+import { readOrvilaPreference } from './preferences';
 
 export { FONT_PAIRS, PALETTES, type FontPair, type ThemePalette };
 
@@ -7,7 +8,7 @@ export type SavedThemePreset = {
   fontPairId?: string | null;
 };
 
-const STORAGE_KEY = 'zapflow-custom-theme-v1';
+const STORAGE_KEY = 'orvila-custom-theme-v1';
 const loadedFonts = new Set<string>();
 
 export function loadGoogleFonts(names: string[]) {
@@ -117,7 +118,7 @@ export function applyFontPairVars(pair: FontPair | null) {
 
 export function readSavedThemePreset(): SavedThemePreset {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
+    return JSON.parse(readOrvilaPreference(STORAGE_KEY) || '{}') || {};
   } catch {
     return {};
   }
@@ -143,7 +144,7 @@ export function restoreSavedThemeOnBoot() {
   }
 }
 
-export function resetZapFlowTheme() {
+export function resetOrvilaTheme() {
   localStorage.removeItem(STORAGE_KEY);
   applyPaletteVars(null);
   applyFontPairVars(null);

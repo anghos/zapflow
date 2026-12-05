@@ -1,5 +1,5 @@
 /**
- * ZapFlow Rastreamento 3.0 — Schema SQLite, Migração Idempotente,
+ * Orvila CRM Rastreamento 3.0 — Schema SQLite, Migração Idempotente,
  * Modelo Independente de Campanhas, SDK Universal, Identidade,
  * Atribuição Multitoque, Funil, Financeiro, Vazamentos e Conversões.
  */
@@ -990,7 +990,8 @@ export function buildCampaignFinancialMetrics({ model = 'last_non_direct', windo
         source: pm.metricSource,
       },
       observedMetrics: {
-        zapflowClicks: zfClicks,
+        orvilaClicks: zfClicks,
+        zapflowClicks: zfClicks, // Compatibilidade com consumidores antigos da API.
         webVisits,
         leads,
         qualifiedLeads,
@@ -1031,7 +1032,7 @@ export function buildInvestigableFunnel({ campaignId = null, model = 'last_non_d
   const totalSpend = new Set(camps.map(c=>c.currency)).size > 1 ? null : camps.reduce((s, c) => s + c.financial.spend, 0);
   const impressions = camps.reduce((s, c) => s + c.platformMetrics.impressions, 0);
   const platformClicks = camps.reduce((s, c) => s + c.platformMetrics.clicks, 0);
-  const zfClicks = camps.reduce((s, c) => s + c.observedMetrics.zapflowClicks, 0);
+  const zfClicks = camps.reduce((s, c) => s + c.observedMetrics.orvilaClicks, 0);
   const visits = camps.reduce((s, c) => s + c.observedMetrics.webVisits, 0);
 
   const leadIdSet = new Set();
@@ -1103,8 +1104,8 @@ export function buildInvestigableFunnel({ campaignId = null, model = 'last_non_d
       { id: 'platform_clicks', label: 'Cliques (Plataforma)', count: platformClicks, source: 'platform_aggregate', rateFromPrev: impressions > 0 ? Number(((platformClicks / impressions) * 100).toFixed(2)) : null, clickable: false },
     ],
     observedLayer: [
-      { id: 'zf_clicks', label: 'Cliques Rastreados', count: zfClicks, source: 'zapflow_observed', clickable: false },
-      { id: 'visits', label: 'Visitas SDK', count: visits, source: 'zapflow_observed', clickable: false },
+      { id: 'zf_clicks', label: 'Cliques Rastreados', count: zfClicks, source: 'orvila_observed', clickable: false },
+      { id: 'visits', label: 'Visitas SDK', count: visits, source: 'orvila_observed', clickable: false },
       { id: 'leads', label: 'Leads Atribuídos', count: leadIds.length, costAccumulated: leadIds.length > 0 && totalSpend > 0 ? Number((totalSpend / leadIds.length).toFixed(2)) : null, contactIds: leadIds, contacts: serializeContacts(leadIds), source: 'crm_observed', clickable: leadIds.length > 0 },
       { id: 'attended', label: 'Com Atendimento', count: attendedIds.length, rateFromPrev: leadIds.length > 0 ? Number(((attendedIds.length / leadIds.length) * 100).toFixed(1)) : null, contactIds: attendedIds, contacts: serializeContacts(attendedIds), source: 'crm_observed', clickable: attendedIds.length > 0 },
       { id: 'qualified', label: 'Qualificados', count: qualifiedIds.length, rateFromPrev: attendedIds.length > 0 ? Number(((qualifiedIds.length / attendedIds.length) * 100).toFixed(1)) : null, contactIds: qualifiedIds, contacts: serializeContacts(qualifiedIds), source: 'crm_observed', clickable: qualifiedIds.length > 0 },
@@ -1625,7 +1626,7 @@ export function enqueueCommercialConversion({
 }
 
 export function universalSdkSource({ publicBaseUrl, siteKey, consentMode = true }) {
-  return `/*! ZapFlow Universal Tracking SDK v3.0 — Não bloqueante, com consentimento e minimização de dados */
+  return `/*! Orvila CRM Universal Tracking SDK v3.0 — Não bloqueante, com consentimento e minimização de dados */
 (function(w,d){
   var BASE=${JSON.stringify(publicBaseUrl)};
   var KEY=${JSON.stringify(siteKey)};
@@ -1643,7 +1644,7 @@ export function universalSdkSource({ publicBaseUrl, siteKey, consentMode = true 
     return acq;
   }
   var acq={};
-  var consentGranted=!CONSENT_REQ||w.__ZAPFLOW_CONSENT__===true;
+  var consentGranted=!CONSENT_REQ||(w.__ORVILA_CONSENT__??w.__ZAPFLOW_CONSENT__)===true;
   function send(eventName,extra){
     if(!consentGranted)return;
     var body=Object.assign({
@@ -1660,7 +1661,7 @@ export function universalSdkSource({ publicBaseUrl, siteKey, consentMode = true 
     // então nada chegava. fetch com keepalive sobrevive à saída da página do mesmo jeito.
     fetch(BASE+"/t/collect",{method:"POST",mode:"cors",credentials:"omit",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),keepalive:true}).catch(function(){});
   }
-  w.ZapFlowTrack={
+  w.OrvilaTrack=w.ZapFlowTrack={
     grantConsent:function(){if(consentGranted)return;consentGranted=true;acq=captureAcq();send("session_started");send("page_view")},
     track:function(name,props){send(name,{payload:props||{}})},
     identify:function(info){

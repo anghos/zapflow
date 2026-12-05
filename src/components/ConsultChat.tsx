@@ -23,9 +23,10 @@ import {
   X,
 } from 'lucide-react';
 import { LeadOpsMap, type OpsAction, type OpsEntities, type OpsMatch } from './LeadOpsMap';
-import { ZapFlowLogo } from './ZapFlowLogo';
+import { OrvilaLogo } from './OrvilaLogo';
 import { ConsultMindMap } from './ConsultMindMap';
 import { copyToClipboard } from '../lib/clipboard';
+import { readOrvilaPreference } from '../lib/preferences';
 
 type Source = { name?: string; toolId?: string; ms?: number; note?: string };
 
@@ -210,7 +211,7 @@ type UserProfileProp = {
   avatar?: string;
 };
 
-const LEARN_KEY = 'zapflow_consult_learn_v1';
+const LEARN_KEY = 'orvila_consult_learn_v1';
 
 type LearnStore = {
   prompts: Record<string, number>;
@@ -219,7 +220,7 @@ type LearnStore = {
 
 function loadLearn(): LearnStore {
   try {
-    const raw = localStorage.getItem(LEARN_KEY);
+    const raw = readOrvilaPreference(LEARN_KEY);
     if (!raw) return { prompts: {} };
     const j = JSON.parse(raw);
     return { prompts: j.prompts || {}, lastFocusName: j.lastFocusName };
@@ -1577,10 +1578,10 @@ export function ConsultChat({
         <div className="zf-scroll" ref={scrollerRef}>
           {empty ? (
             <div className="zf-hero">
-              <ZapFlowLogo size={88} hero title="ZapFlow Consulta" />
+              <OrvilaLogo size={88} hero title="Orvila CRM Consulta" />
               <p className="zf-hello">{greetingLine()}</p>
               <h2>
-                Como o ZapFlow pode <em>consultar</em> agora?
+                Como o Orvila CRM pode <em>consultar</em> agora?
               </h2>
               <p className="zf-hero-sub">
                 Pergunta aberta — a Consulta interpreta, cruza CRM, financeiro, catálogo e APIs públicas e responde com evidência.

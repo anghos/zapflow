@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 process.env.NODE_ENV = 'test';
-process.env.ZAPFLOW_TEST_MEMORY = '1';
+process.env.ORVILA_TEST_MEMORY = '1';
 const {db, DB_PATH,setSetting} = await import('../server/db.mjs');
 assert.equal(DB_PATH, ':memory:');
 const {consultQuery} = await import('../server/consult.mjs');

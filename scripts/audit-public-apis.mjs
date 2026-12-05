@@ -1,12 +1,12 @@
 /**
- * Auditoria real, segura e não destrutiva das APIs públicas do catálogo ZapFlow.
+ * Auditoria real, segura e não destrutiva das APIs públicas do catálogo Orvila CRM.
  * Valida HTTP, timeout, estrutura de resposta e se há dados utilizáveis (não aceita HTTP 200 vazio/erro).
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { PUBLIC_API_CATALOG } from '../server/api-catalog.mjs';
 
-const UA = 'ZapFlowOS/1.0 Audit (+https://zapflow.local)';
+const UA = 'OrvilaCRM/1.0 Audit (+https://orvila.local)';
 const CONCURRENCY = 6;
 const TIMEOUT_MS = 12000;
 

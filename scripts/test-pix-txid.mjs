@@ -1,6 +1,6 @@
 /**
  * Cada cobrança Pix sai com um txid (campo 62-05) diferente, e ele é devolvido para ser salvo.
- *   NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 node scripts/test-pix-txid.mjs
+ *   NODE_ENV=test ORVILA_TEST_MEMORY=1 node scripts/test-pix-txid.mjs
  */
 import assert from 'node:assert/strict';
 import { generatePixCharge } from '../server/pix.mjs';

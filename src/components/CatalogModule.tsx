@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import type { BootstrapData } from '../types';
 import { LiquidWave, SegmentBlocks } from './BentoWidgets';
-import { emitZapFlowSync, subscribeZapFlowSync } from '../lib/liveSync';
+import { emitOrvilaSync, subscribeOrvilaSync } from '../lib/liveSync';
 
 type CatSubTab = 'itens' | 'estoque' | 'fornecedores' | 'reposicao' | 'movimentacoes';
 type DrawerMode =
@@ -195,7 +195,7 @@ export function CatalogModule({ bootstrapData, reloadBootstrap, toast, openPropo
       }
       if (propagate) {
         await reloadBootstrap();
-        emitZapFlowSync(['catalog', 'finance', 'kanban', 'dashboard']);
+        emitOrvilaSync(['catalog', 'finance', 'kanban', 'dashboard']);
       }
     } catch {
       toast('Falha ao carregar o Catálogo.');
@@ -209,7 +209,7 @@ export function CatalogModule({ bootstrapData, reloadBootstrap, toast, openPropo
   }, []);
 
   useEffect(() => {
-    return subscribeZapFlowSync(({ domains }) => {
+    return subscribeOrvilaSync(({ domains }) => {
       if (domains.includes('all') || domains.includes('kanban') || domains.includes('orders') || domains.includes('finance')) {
         loadAll(false);
       }

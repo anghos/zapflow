@@ -1,5 +1,5 @@
 // Porteiro das requisições que o servidor faz para endereços vindos de fora (mensagem de cliente,
-// ferramenta, link colado): impede que alguém use o ZapFlow para alcançar a rede interna (SSRF):
+// ferramenta, link colado): impede que alguém use o Orvila CRM para alcançar a rede interna (SSRF):
 // o próprio computador, roteador, outros serviços da VPS e os metadados da nuvem (169.254.169.254).
 //
 // Como protege:
@@ -63,7 +63,7 @@ export function isPrivateAddress(ip) {
 
 function guardError(msg = 'Endereço interno ou privado não é permitido.') {
   const err = new Error(msg);
-  err.code = 'ZAPFLOW_SSRF_BLOCKED';
+  err.code = 'ORVILA_SSRF_BLOCKED';
   return err;
 }
 

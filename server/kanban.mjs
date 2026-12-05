@@ -5,8 +5,8 @@
 // com Clientes, Propostas, Pedidos e Financeiro 3.0 (sem forjar pagamento).
 // ============================================================================
 
-import { db, getSetting, setSetting, uid } from './db.mjs';
-import { logFinanceAudit, syncOrderToFinance } from './finance-v3.mjs';
+import { db, getSetting, setSetting, uid, withTransaction } from './db.mjs';
+import { getOrderFinanceEntry, logFinanceAudit, syncOrderToFinance } from './finance-v3.mjs';
 import { applyOrderStockLifecycle } from './catalog-v3.mjs';
 
 export function initKanbanSchema() {
@@ -274,7 +274,10 @@ export function moveKanbanCard({
     };
   }
 
-  // --- Board Operacional (orders) ---
+  return withTransaction(() => moveOperationalCard({ entityId, toStage, toIndex, actor, note, stageDef, now }));
+}
+
+function moveOperationalCard({ entityId, toStage, toIndex, actor, note, stageDef, now }) {
   const cur = db.prepare('SELECT * FROM orders WHERE id = ?').get(entityId);
   if (!cur) {
     const err = new Error('Pedido não encontrado.');
@@ -300,96 +303,75 @@ export function moveKanbanCard({
   let financeSyncNote = '';
   let stockRestored = false;
 
-  db.exec('BEGIN');
-  try {
-    db.prepare('UPDATE orders SET op_stage = ?, sort_order = ?, updated_at = ? WHERE id = ?').run(
-      toStage,
-      insertAt,
-      now,
-      entityId
-    );
-    const updDest = db.prepare('UPDATE orders SET sort_order = ? WHERE id = ?');
-    destRows.forEach((id, idx) => updDest.run(idx, id));
+  db.prepare('UPDATE orders SET op_stage = ?, sort_order = ?, updated_at = ? WHERE id = ?').run(
+    toStage,
+    insertAt,
+    now,
+    entityId
+  );
+  const updDest = db.prepare('UPDATE orders SET sort_order = ? WHERE id = ?');
+  destRows.forEach((id, idx) => updDest.run(idx, id));
 
-    if (fromStage !== toStage) {
-      const srcRows = db
-        .prepare('SELECT id FROM orders WHERE op_stage = ? ORDER BY sort_order ASC, created_at DESC')
-        .all(fromStage);
-      srcRows.forEach((r, idx) => updDest.run(idx, r.id));
+  if (fromStage !== toStage) {
+    const srcRows = db
+      .prepare('SELECT id FROM orders WHERE op_stage = ? ORDER BY sort_order ASC, created_at DESC')
+      .all(fromStage);
+    srcRows.forEach((r, idx) => updDest.run(idx, r.id));
+  }
+
+  if (toStage === 'cancelado' && fromStage !== 'cancelado') {
+    const finEntry = getOrderFinanceEntry(entityId);
+    if (finEntry && Number(finEntry.paid_cents || 0) === 0 && finEntry.status !== 'canceled') {
+      db.prepare("UPDATE fin_entries SET status = 'canceled', updated_at = ? WHERE id = ?").run(now, finEntry.id);
+      logFinanceAudit('finance_entry', finEntry.id, 'cancel_by_order', {
+        actor,
+        before: { status: finEntry.status },
+        after: { status: 'canceled', orderId: entityId },
+        required: true,
+      });
+      financeSyncNote = 'Título financeiro em aberto cancelado automaticamente.';
+    } else if (finEntry && Number(finEntry.paid_cents || 0) > Number(finEntry.refunded_cents || 0)) {
+      financeSyncNote = 'Pedido cancelado — há valor já recebido no Financeiro que exige estorno manual.';
     }
-
-    // Cancelamento de pedido: cancela título em aberto no Financeiro (nunca apaga recebido) e libera/devolve estoque
-    if (toStage === 'cancelado' && fromStage !== 'cancelado') {
-      const finEntry = db
-        .prepare("SELECT * FROM fin_entries WHERE origin_type = 'order' AND (order_id = ? OR origin_ref_id = ?)")
-        .get(entityId, entityId);
-      if (finEntry && Number(finEntry.paid_cents || 0) === 0 && finEntry.status !== 'canceled') {
-        db.prepare("UPDATE fin_entries SET status = 'canceled', updated_at = ? WHERE id = ?").run(now, finEntry.id);
-        logFinanceAudit('finance_entry', finEntry.id, 'cancel_by_order', {
-          actor,
-          before: { status: finEntry.status },
-          after: { status: 'canceled', orderId: entityId },
-        });
-        financeSyncNote = 'Título financeiro em aberto cancelado automaticamente.';
-      } else if (finEntry && Number(finEntry.paid_cents || 0) > 0) {
-        financeSyncNote = 'Pedido cancelado — há valor já recebido no Financeiro que exige estorno manual.';
-      }
-      if (cur.stock_state && cur.stock_state !== 'none') {
-        const sr = applyOrderStockLifecycle(cur, 'canceled', { actor, skipTransaction: true });
-        stockRestored = Boolean(sr?.stockRestored);
-      } else if (cur.product_id && Number(cur.quantity) > 0) {
-        // Fallback para pedidos legados anteriores ao stock_state
-        const prod = db.prepare('SELECT id, stock FROM products WHERE id = ?').get(cur.product_id);
-        if (prod && Number(prod.stock) >= 0) {
-          db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?').run(Number(cur.quantity), prod.id);
-          stockRestored = true;
-        }
+    if (cur.stock_state && cur.stock_state !== 'none') {
+      const result = applyOrderStockLifecycle(cur, 'canceled', { actor, skipTransaction: true });
+      stockRestored = Boolean(result?.stockRestored);
+    } else if (cur.product_id && Number(cur.quantity) > 0 && !db.prepare('SELECT 1 FROM order_item_snapshots WHERE order_id = ?').get(entityId)) {
+      // Pedidos anteriores ao ciclo de estoque podem ter sofrido uma baixa sem snapshot.
+      const prod = db.prepare('SELECT id, stock, track_stock FROM products WHERE id = ?').get(cur.product_id);
+      if (prod?.track_stock && Number(prod.stock) >= 0) {
+        db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?').run(Number(cur.quantity), prod.id);
+        stockRestored = true;
       }
     }
+  }
 
-    // Execução/confirmação de pedido: converte reserva em baixa definitiva (sem duplicar!)
-    if (toStage !== 'cancelado' && toStage !== 'recebido' && fromStage !== toStage) {
-      const latestForStock = db.prepare('SELECT * FROM orders WHERE id = ?').get(entityId);
-      if (latestForStock && latestForStock.product_id && latestForStock.stock_state !== 'deducted') {
-        applyOrderStockLifecycle(latestForStock, 'confirmed', { actor, skipTransaction: true });
-      }
+  if (fromStage === 'cancelado' && toStage !== 'cancelado') {
+    const finEntry = getOrderFinanceEntry(entityId);
+    if (finEntry?.status === 'canceled') {
+      db.prepare("UPDATE fin_entries SET status = 'pending', updated_at = ? WHERE id = ?").run(now, finEntry.id);
+      logFinanceAudit('finance_entry', finEntry.id, 'reopen_by_order', {
+        actor,
+        before: { status: 'canceled' },
+        after: { status: 'pending', orderId: entityId },
+        required: true,
+      });
+      financeSyncNote = 'Título financeiro reaberto como a receber.';
     }
-
-    // Reativação de pedido cancelado: reabre título cancelado como 'pending' (sem confirmar pagamento!) e reaplica estoque
-    if (fromStage === 'cancelado' && toStage !== 'cancelado') {
-      const finEntry = db
-        .prepare("SELECT * FROM fin_entries WHERE origin_type = 'order' AND (order_id = ? OR origin_ref_id = ?)")
-        .get(entityId, entityId);
-      if (finEntry && finEntry.status === 'canceled') {
-        db.prepare("UPDATE fin_entries SET status = 'pending', updated_at = ? WHERE id = ?").run(now, finEntry.id);
-        logFinanceAudit('finance_entry', finEntry.id, 'reopen_by_order', {
-          actor,
-          before: { status: 'canceled' },
-          after: { status: 'pending', orderId: entityId },
-        });
-        financeSyncNote = 'Título financeiro reaberto como a receber.';
-      }
-      const reopened = db.prepare('SELECT * FROM orders WHERE id = ?').get(entityId);
-      if (reopened && reopened.product_id) {
-        applyOrderStockLifecycle(reopened, toStage === 'recebido' ? 'created' : 'confirmed', { actor, skipTransaction: true });
-      }
+    const snapshot = db.prepare('SELECT quantity FROM order_item_snapshots WHERE order_id = ?').get(entityId);
+    if (snapshot && snapshot.quantity !== cur.quantity) {
+      db.prepare('DELETE FROM order_item_snapshots WHERE order_id = ?').run(entityId);
     }
-
-    db.exec('COMMIT');
-  } catch (e) {
-    try { db.exec('ROLLBACK'); } catch {}
-    throw e;
+    applyOrderStockLifecycle(cur, toStage === 'recebido' ? 'created' : 'confirmed', { actor, skipTransaction: true });
+  } else if (toStage !== 'cancelado' && toStage !== 'recebido' && fromStage !== toStage && cur.stock_state !== 'deducted') {
+    applyOrderStockLifecycle(cur, 'confirmed', { actor, skipTransaction: true });
   }
 
   const updated = db.prepare('SELECT * FROM orders WHERE id = ?').get(entityId);
-  // Garante vínculo no Financeiro (sempre pendente até confirmação real de pagamento)
-  if (toStage !== 'cancelado') {
-    try { syncOrderToFinance(updated); } catch {}
-  }
-
+  const financeEntryId = syncOrderToFinance(updated);
   const finEntry = db
-    .prepare("SELECT id, status, amount_cents, paid_cents, refunded_cents FROM fin_entries WHERE origin_type = 'order' AND (order_id = ? OR origin_ref_id = ?)")
-    .get(entityId, entityId);
+    .prepare('SELECT id, status, amount_cents, paid_cents, refunded_cents FROM fin_entries WHERE id = ?')
+    .get(financeEntryId);
   const isPaid = finEntry && Number(finEntry.paid_cents || 0) - Number(finEntry.refunded_cents || 0) >= Number(finEntry.amount_cents || 1);
 
   const stageChanged = fromStage !== toStage;

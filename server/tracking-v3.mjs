@@ -314,10 +314,6 @@ export function initTrackingV3Schema() {
     "ALTER TABLE tracking_clicks ADD COLUMN ttclid TEXT NOT NULL DEFAULT ''",
     "ALTER TABLE tracking_clicks ADD COLUMN msclkid TEXT NOT NULL DEFAULT ''",
     "ALTER TABLE tracking_clicks ADD COLUMN visitor_id TEXT NOT NULL DEFAULT ''",
-    "ALTER TABLE orders ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'pending'",
-    "ALTER TABLE orders ADD COLUMN paid_at TEXT NOT NULL DEFAULT ''",
-    "ALTER TABLE orders ADD COLUMN refunded_amount REAL NOT NULL DEFAULT 0",
-    "ALTER TABLE orders ADD COLUMN refunded_at TEXT NOT NULL DEFAULT ''",
   ];
   for (const sql of alters) {
     try { db.exec(sql); } catch {}

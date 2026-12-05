@@ -1,7 +1,7 @@
 /**
  * ZapFlow Financeiro 3.0 — Rotas HTTP (/api/finance/v3/*)
  */
-import { db, getSetting, localDate, uid } from './db.mjs';
+import { db, getSetting, localDate, uid, withTransaction } from './db.mjs';
 import { generatePixCharge } from './pix.mjs';
 import {
   fromCents,
@@ -300,32 +300,32 @@ export function registerFinanceV3Routes(app) {
     }
 
     try {
-      db.exec('BEGIN');
-      if (entryPaidCents > 0) {
-        registerEntryPayment(ch.entry_id, {
-          amount_cents: entryPaidCents,
-          method: 'pix',
-          note: b.note || 'Confirmação manual auditável de Pix',
+      withTransaction(() => {
+        if (entryPaidCents > 0) {
+          registerEntryPayment(ch.entry_id, {
+            amount_cents: entryPaidCents,
+            method: 'pix',
+            note: b.note || 'Confirmação manual auditável de Pix',
+            actor: 'owner',
+          });
+        }
+        db.prepare('UPDATE fin_pix_charges SET paid_cents = ?, status = ?, confirmed_at = ?, confirmation_source = ?, updated_at = ? WHERE id = ?').run(
+          nextPaid,
+          nextStatus,
+          nextStatus === 'confirmed' ? now : ch.confirmed_at,
+          String(b.source || 'manual'),
+          now,
+          ch.id
+        );
+        logFinanceAudit('pix_charge', ch.id, 'confirm', {
           actor: 'owner',
+          after: { payCents, nextStatus, entryPaidCents, alreadyPaidInEntry: payCents - entryPaidCents },
+          required: true,
         });
-      }
-      db.prepare('UPDATE fin_pix_charges SET paid_cents = ?, status = ?, confirmed_at = ?, confirmation_source = ?, updated_at = ? WHERE id = ?').run(
-        nextPaid,
-        nextStatus,
-        nextStatus === 'confirmed' ? now : ch.confirmed_at,
-        String(b.source || 'manual'),
-        now,
-        ch.id
-      );
-      db.exec('COMMIT');
+      });
     } catch (err) {
-      db.exec('ROLLBACK');
       return res.status(409).json({ ok: false, error: `Não foi possível confirmar o Pix: ${err.message}` });
     }
-    logFinanceAudit('pix_charge', ch.id, 'confirm', {
-      actor: 'owner',
-      after: { payCents, nextStatus, entryPaidCents, alreadyPaidInEntry: payCents - entryPaidCents },
-    });
     res.json({ ok: true, charge: { ...db.prepare('SELECT * FROM fin_pix_charges WHERE id = ?').get(ch.id), amountBrl: fromCents(ch.amount_cents), paidBrl: fromCents(nextPaid) } });
   });
 

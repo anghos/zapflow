@@ -120,6 +120,10 @@ db.exec(`
     quantity INTEGER NOT NULL DEFAULT 1,
     total_amount REAL NOT NULL DEFAULT 0,
     op_stage TEXT NOT NULL DEFAULT 'recebido', -- 'recebido' | 'preparo' | 'entrega' | 'concluido'
+    payment_status TEXT NOT NULL DEFAULT 'pending',
+    paid_at TEXT NOT NULL DEFAULT '',
+    refunded_amount REAL NOT NULL DEFAULT 0,
+    refunded_at TEXT NOT NULL DEFAULT '',
     notes TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL
   );
@@ -171,6 +175,33 @@ db.exec(`
 `);
 
 // Safe migrations for existing SQLite databases
+const orderColumns = new Set(db.prepare('PRAGMA table_info(orders)').all().map(({ name }) => name));
+for (const [name, definition] of [
+  ['payment_status', "TEXT NOT NULL DEFAULT 'pending'"],
+  ['paid_at', "TEXT NOT NULL DEFAULT ''"],
+  ['refunded_amount', 'REAL NOT NULL DEFAULT 0'],
+  ['refunded_at', "TEXT NOT NULL DEFAULT ''"],
+]) {
+  if (!orderColumns.has(name)) db.exec(`ALTER TABLE orders ADD COLUMN ${name} ${definition}`);
+}
+
+// Callbacks gravam de forma síncrona. O savepoint permite compor operações na mesma transação.
+export function withTransaction(work) {
+  db.exec('SAVEPOINT zapflow_write');
+  try {
+    const result = work();
+    db.exec('RELEASE zapflow_write');
+    return result;
+  } catch (err) {
+    try {
+      db.exec('ROLLBACK TO zapflow_write; RELEASE zapflow_write');
+    } catch {
+      // O SQLite pode já ter desfeito a transação. Preserve o erro original.
+    }
+    throw err;
+  }
+}
+
 try { db.exec('ALTER TABLE products ADD COLUMN min_stock INTEGER NOT NULL DEFAULT 5'); } catch {}
 try { db.exec('ALTER TABLE products ADD COLUMN supplier_id TEXT'); } catch {}
 try { db.exec("ALTER TABLE custom_tools ADD COLUMN sample_input TEXT NOT NULL DEFAULT ''"); } catch {}

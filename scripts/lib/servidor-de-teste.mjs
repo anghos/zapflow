@@ -17,10 +17,11 @@ function freePort() {
   });
 }
 
-export async function startTestServer() {
+export async function startTestServer({ preload } = {}) {
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
-  const child = spawn(process.execPath, [path.join(ROOT, 'server', 'index.mjs')], {
+  const args = preload ? ['--import', String(preload)] : [];
+  const child = spawn(process.execPath, [...args, path.join(ROOT, 'server', 'index.mjs')], {
     env: { ...process.env, NODE_ENV: 'test', ZAPFLOW_TEST_MEMORY: '1', PORT: String(port), HOST: '127.0.0.1' },
     stdio: ['ignore', 'ignore', 'inherit'],
   });

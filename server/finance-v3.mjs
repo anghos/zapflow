@@ -10,7 +10,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { db, localDate, localDay, uid } from './db.mjs';
+import { db, localDate, localDay, uid, withTransaction } from './db.mjs';
 import {
   fromCents,
   getAgentProfitability,
@@ -133,6 +133,7 @@ export function initFinanceV3Schema() {
 
     CREATE INDEX IF NOT EXISTS idx_fin_entries_dates ON fin_entries(due_date, competence_date);
     CREATE INDEX IF NOT EXISTS idx_fin_entries_origin ON fin_entries(origin_type, origin_ref_id);
+    CREATE INDEX IF NOT EXISTS idx_fin_entries_order ON fin_entries(origin_type, order_id);
     CREATE INDEX IF NOT EXISTS idx_fin_entries_dedupe ON fin_entries(dedupe_hash);
     CREATE INDEX IF NOT EXISTS idx_fin_entries_type_status ON fin_entries(entry_type, status);
 
@@ -199,13 +200,15 @@ export function initFinanceV3Schema() {
   migrateLegacyFinanceToV3();
 }
 
-export function logFinanceAudit(entityType, entityId, action, { actor = 'owner', before = {}, after = {} } = {}) {
+export function logFinanceAudit(entityType, entityId, action, { actor = 'owner', before = {}, after = {}, required = false } = {}) {
   try {
     db.prepare(
       `INSERT INTO fin_audit_log (id, entity_type, entity_id, action, actor, before_json, after_json, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(uid('faud'), entityType, entityId, action, actor, JSON.stringify(before || {}), JSON.stringify(after || {}), new Date().toISOString());
-  } catch {}
+  } catch (err) {
+    if (required) throw err;
+  }
 }
 
 function seedFinanceDefaults() {
@@ -253,13 +256,14 @@ export function migrateLegacyFinanceToV3() {
   // 1. Sincronizar pedidos legados sem duplicar — preservando distinção pedido criado vs pagamento confirmado!
   const orders = db.prepare('SELECT * FROM orders').all();
   for (const o of orders) {
-    const exists = db.prepare("SELECT id FROM fin_entries WHERE origin_type = 'order' AND origin_ref_id = ?").get(o.id);
+    const exists = getOrderFinanceEntry(o.id);
     if (exists) continue;
     const amountCents = toCents(o.total_amount || 0);
     const refundedCents = toCents(o.refunded_amount || 0);
     const isPaid = o.payment_status === 'paid' || Boolean(o.paid_at);
     const paidCents = isPaid ? Math.max(0, amountCents - refundedCents) : 0;
-    const status = refundedCents >= amountCents && amountCents > 0 ? 'refunded' : isPaid ? 'paid' : 'pending';
+    const status = refundedCents >= amountCents && amountCents > 0 ? 'refunded'
+      : isPaid ? 'paid' : o.op_stage === 'cancelado' ? 'canceled' : 'pending';
     const dt = localDay(o.created_at || now);
     db.prepare(
       `INSERT INTO fin_entries
@@ -301,35 +305,26 @@ export function migrateLegacyFinanceToV3() {
   }
 }
 
+export function getOrderFinanceEntry(orderId) {
+  const canonical = db.prepare("SELECT * FROM fin_entries WHERE origin_type = 'order' AND origin_ref_id = ?").get(orderId);
+  return canonical ?? db.prepare("SELECT * FROM fin_entries WHERE origin_type = 'order' AND order_id = ?").get(orderId);
+}
+
 export function syncOrderToFinance(order) {
   if (!order?.id) return null;
   const now = new Date().toISOString();
-  const existing = db.prepare("SELECT * FROM fin_entries WHERE origin_type = 'order' AND origin_ref_id = ?").get(order.id);
+  const existing = getOrderFinanceEntry(order.id);
   const amountCents = toCents(order.total_amount || 0);
   const refundedCents = toCents(order.refunded_amount || 0);
   const isPaid = order.payment_status === 'paid' || Boolean(order.paid_at);
   if (existing) {
-    // Não sobrescrever pagamentos parciais já feitos no Financeiro, mas atualizar valor total/estorno
-    const nextPaid = isPaid ? Math.max(existing.paid_cents, Math.max(0, amountCents - refundedCents)) : existing.paid_cents;
-    const nextStatus =
-      refundedCents >= amountCents && amountCents > 0
-        ? 'refunded'
-        : nextPaid >= amountCents && amountCents > 0
-          ? 'paid'
-          : nextPaid > 0
-            ? 'partial'
-            : existing.status;
-    db.prepare('UPDATE fin_entries SET amount_cents=?, paid_cents=?, refunded_cents=?, status=?, paid_at=COALESCE(paid_at, ?), updated_at=? WHERE id=?').run(
-      amountCents,
-      nextPaid,
-      refundedCents,
-      nextStatus,
-      isPaid ? order.paid_at || now : null,
-      now,
-      existing.id
-    );
+    // Depois do primeiro pagamento, o título guarda o valor e o histórico efetivamente lançados.
+    if (!isPaid && !Number(existing.paid_cents || 0) && existing.amount_cents !== amountCents) {
+      db.prepare('UPDATE fin_entries SET amount_cents = ?, updated_at = ? WHERE id = ?').run(amountCents, now, existing.id);
+    }
     return existing.id;
   }
+  const status = isPaid ? 'paid' : order.op_stage === 'cancelado' ? 'canceled' : 'pending';
   const dt = localDay(order.created_at || now);
   const id = uid('fent');
   db.prepare(
@@ -339,7 +334,7 @@ export function syncOrderToFinance(order) {
      VALUES (?, 'income', ?, ?, ?, 'cat_sales', 'Vendas & Pedidos', 'revenue', 'acc_main', ?, ?, 'order', ?, ?, ?, ?, 'BRL', 1, ?, ?, ?, 'order_sync', ?, ?)`
   ).run(
     id,
-    isPaid ? 'paid' : 'pending',
+    status,
     `Pedido: ${order.item_name || 'Venda'} (${order.customer_name || 'Cliente'})`,
     String(order.notes || ''),
     order.contact_id || null,
@@ -524,7 +519,11 @@ export function createFinancialEntry(payload = {}, { actor = 'owner' } = {}) {
   return { ok: true, deduplicated: false, entries: created };
 }
 
-export function registerEntryPayment(entryId, { amount, amount_cents, account_id, method = 'pix', paid_at = null, note = '', actor = 'owner' } = {}) {
+export function registerEntryPayment(entryId, options) {
+  return withTransaction(() => applyEntryPayment(entryId, options));
+}
+
+function applyEntryPayment(entryId, { amount, amount_cents, account_id, method = 'pix', paid_at = null, note = '', actor = 'owner' } = {}) {
   const cur = db.prepare('SELECT * FROM fin_entries WHERE id = ?').get(entryId);
   if (!cur) throw new Error('Lançamento não encontrado.');
   if (['canceled', 'refunded'].includes(cur.status)) throw new Error('Não é possível liquidar lançamento cancelado ou estornado.');
@@ -558,18 +557,21 @@ export function registerEntryPayment(entryId, { amount, amount_cents, account_id
   );
 
   // Sincroniza pedido vinculado (se pago integralmente)
-  if (cur.order_id && nextStatus === 'paid') {
-    try {
-      db.prepare("UPDATE orders SET payment_status = 'paid', paid_at = COALESCE(paid_at, ?) WHERE id = ?").run(paidAt, cur.order_id);
-    } catch {}
+  const orderId = cur.order_id || (cur.origin_type === 'order' ? cur.origin_ref_id : null);
+  if (orderId && nextStatus === 'paid') {
+    db.prepare("UPDATE orders SET payment_status = 'paid', paid_at = COALESCE(NULLIF(paid_at, ''), ?) WHERE id = ?").run(paidAt, orderId);
   }
 
   const after = { ...db.prepare('SELECT * FROM fin_entries WHERE id = ?').get(cur.id) };
-  logFinanceAudit('entry', cur.id, nextStatus === 'paid' ? 'pay_full' : 'pay_partial', { actor, before: cur, after });
+  logFinanceAudit('entry', cur.id, nextStatus === 'paid' ? 'pay_full' : 'pay_partial', { actor, before: cur, after, required: true });
   return { ok: true, entry: after };
 }
 
-export function registerEntryRefund(entryId, { amount, amount_cents, note = '', actor = 'owner' } = {}) {
+export function registerEntryRefund(entryId, options) {
+  return withTransaction(() => applyEntryRefund(entryId, options));
+}
+
+function applyEntryRefund(entryId, { amount, amount_cents, note = '', actor = 'owner' } = {}) {
   const cur = db.prepare('SELECT * FROM fin_entries WHERE id = ?').get(entryId);
   if (!cur) throw new Error('Lançamento não encontrado.');
   const maxRefundable = Math.max(0, Number(cur.paid_cents) - Number(cur.refunded_cents));
@@ -588,18 +590,17 @@ export function registerEntryRefund(entryId, { amount, amount_cents, note = '', 
 
   db.prepare('UPDATE fin_entries SET refunded_cents = ?, status = ?, updated_at = ? WHERE id = ?').run(nextRefunded, nextStatus, now, cur.id);
 
-  if (cur.order_id) {
-    try {
-      db.prepare('UPDATE orders SET refunded_amount = COALESCE(refunded_amount, 0) + ?, refunded_at = ? WHERE id = ?').run(
-        fromCents(refCents),
-        now,
-        cur.order_id
-      );
-    } catch {}
+  const orderId = cur.order_id || (cur.origin_type === 'order' ? cur.origin_ref_id : null);
+  if (orderId) {
+    db.prepare('UPDATE orders SET refunded_amount = ?, refunded_at = ? WHERE id = ?').run(
+      fromCents(nextRefunded),
+      now,
+      orderId
+    );
   }
 
   const after = { ...db.prepare('SELECT * FROM fin_entries WHERE id = ?').get(cur.id) };
-  logFinanceAudit('entry', cur.id, 'refund', { actor, before: cur, after });
+  logFinanceAudit('entry', cur.id, 'refund', { actor, before: cur, after, required: true });
   return { ok: true, entry: after };
 }
 

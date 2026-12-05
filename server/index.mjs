@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { db, getSetting, localDate, setSetting, uid } from './db.mjs';
+import { db, getSetting, localDate, setSetting, uid, withTransaction } from './db.mjs';
 import { handleInboundMessage, getAutoReplyConfig, saveAutoReplyConfig, pickRuleReply, pauseAutomation, resumeAutomation } from './inbound.mjs';
 import {
   securityHeadersMiddleware,
@@ -40,7 +40,8 @@ import { registerTrackingRoutes } from './tracking.mjs';
 import { registerSystemRoutes, readSystemConfig } from './garimpo-system.mjs';
 import { registerDocTemplateRoutes } from './doc-templates.mjs';
 import { registerFinanceV3Routes } from './finance-routes-v3.mjs';
-import { computeFinancialOverview, syncLegacyExpenseToFinance, syncOrderToFinance } from './finance-v3.mjs';
+import { computeFinancialOverview, getOrderFinanceEntry, syncLegacyExpenseToFinance, syncOrderToFinance } from './finance-v3.mjs';
+import { toCents } from './ai-metering.mjs';
 import { registerCatalogV3Routes } from './catalog-routes-v3.mjs';
 import { applyOrderStockLifecycle, createCatalogProduct } from './catalog-v3.mjs';
 import { computeUnifiedMetrics } from './metrics-unified.mjs';
@@ -1420,7 +1421,7 @@ app.post('/api/suppliers/:id/order-restock', async (req, res) => {
 app.post('/api/orders', (req, res) => {
   const { contact_id = null, customer_name, product_id = null, variant_id = null, item_name, quantity = 1, total_amount, notes = '' } = req.body || {};
   const qty = Math.max(1, Number(quantity) || 1);
-  let prod = product_id ? db.prepare('SELECT * FROM products WHERE id = ?').get(product_id) : null;
+  const prod = product_id ? db.prepare('SELECT * FROM products WHERE id = ?').get(product_id) : null;
   const finalItem = item_name || prod?.name || 'Pedido';
   const finalAmount = total_amount !== undefined && total_amount !== '' ? Number(total_amount) : (prod ? Number(prod.price) * qty : 0);
   if (!Number.isFinite(finalAmount) || finalAmount < 0) {
@@ -1430,123 +1431,130 @@ app.post('/api/orders', (req, res) => {
 
   const id = uid('ord');
   const now = new Date().toISOString();
-  let stockResult = null;
   try {
-    db.exec('BEGIN');
-    db.prepare(
-      'INSERT INTO orders (id, contact_id, customer_name, product_id, variant_id, item_name, quantity, total_amount, op_stage, notes, stock_state, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-    ).run(id, contact_id || null, finalCustomer, prod?.id || null, variant_id || null, finalItem, qty, finalAmount, 'recebido', notes, 'none', now);
+    const result = withTransaction(() => {
+      db.prepare(
+        'INSERT INTO orders (id, contact_id, customer_name, product_id, variant_id, item_name, quantity, total_amount, op_stage, notes, stock_state, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+      ).run(id, contact_id || null, finalCustomer, prod?.id || null, variant_id || null, finalItem, qty, finalAmount, 'recebido', notes, 'none', now);
 
-    const insertedOrder = db.prepare('SELECT * FROM orders WHERE id = ?').get(id);
-    stockResult = applyOrderStockLifecycle(insertedOrder, 'created', { actor: 'owner', skipTransaction: true });
-    db.exec('COMMIT');
-  } catch (err) {
-    try { db.exec('ROLLBACK'); } catch {}
-    return res.status(err.statusCode || 400).json({ ok: false, error: err.message });
-  }
+      const insertedOrder = db.prepare('SELECT * FROM orders WHERE id = ?').get(id);
+      const stockResult = applyOrderStockLifecycle(insertedOrder, 'created', { actor: 'owner', skipTransaction: true });
+      const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(id);
+      syncOrderToFinance(order);
 
-  const lowStockAlert = stockResult?.lowStockAlerts?.[0] || null;
-  if (contact_id) {
-    const contactBefore = db.prepare('SELECT id, name, stage FROM contacts WHERE id = ?').get(contact_id);
-    if (contactBefore && contactBefore.stage !== 'fechado') {
-      db.prepare("UPDATE contacts SET stage = 'fechado', deal_value = ?, updated_at = ? WHERE id = ?").run(finalAmount, now, contact_id);
+      const contact = contact_id && db.prepare('SELECT id, name, stage FROM contacts WHERE id = ?').get(contact_id);
+      if (contact) {
+        db.prepare("UPDATE contacts SET stage = 'fechado', deal_value = ?, updated_at = ? WHERE id = ?").run(finalAmount, now, contact_id);
+        if (contact.stage !== 'fechado') {
+          recordKanbanHistory({
+            board: 'commercial',
+            entityId: contact_id,
+            entityName: contact.name,
+            fromStage: contact.stage,
+            toStage: 'fechado',
+            actor: 'system',
+            note: `Pedido #${id} criado — título a receber lançado no Financeiro (pagamento pendente).`,
+            meta: { orderId: id, totalAmount: finalAmount },
+          });
+        }
+      }
+
+      const stockState = stockResult.stockState || 'none';
+      const lowStockAlerts = stockResult.lowStockAlerts || [];
       recordKanbanHistory({
-        board: 'commercial',
-        entityId: contact_id,
-        entityName: contactBefore.name,
-        fromStage: contactBefore.stage,
-        toStage: 'fechado',
-        actor: 'system',
-        note: `Pedido #${id} criado — título a receber lançado no Financeiro (pagamento pendente).`,
-        meta: { orderId: id, totalAmount: finalAmount },
+        board: 'operational',
+        entityId: id,
+        entityName: `${finalCustomer} · ${finalItem}`,
+        fromStage: null,
+        toStage: 'recebido',
+        actor: 'owner',
+        note: 'Pedido registrado na esteira operacional.',
+        meta: { totalAmount: finalAmount, quantity: qty, stockState },
       });
-    } else if (contactBefore) {
-      db.prepare('UPDATE contacts SET deal_value = ?, updated_at = ? WHERE id = ?').run(finalAmount, now, contact_id);
-    }
+      return { ok: true, order, stockState, lowStockAlert: lowStockAlerts[0] || null, lowStockAlerts };
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(err.statusCode || 400).json({ ok: false, error: err.message });
   }
-  const savedOrder = db.prepare('SELECT * FROM orders WHERE id = ?').get(id);
-  try { syncOrderToFinance(savedOrder); } catch {}
-  recordKanbanHistory({
-    board: 'operational',
-    entityId: id,
-    entityName: `${finalCustomer} · ${finalItem}`,
-    fromStage: null,
-    toStage: 'recebido',
-    actor: 'owner',
-    note: 'Pedido registrado na esteira operacional.',
-    meta: { totalAmount: finalAmount, quantity: qty, stockState: stockResult?.stockState || 'none' },
-  });
-  res.json({ ok: true, order: savedOrder, stockState: stockResult?.stockState || 'none', lowStockAlert, lowStockAlerts: stockResult?.lowStockAlerts || [] });
 });
 
 app.patch('/api/orders/:id', (req, res) => {
-  const cur = db.prepare('SELECT * FROM orders WHERE id = ?').get(req.params.id);
-  if (!cur) return res.status(404).json({ ok: false, error: 'Pedido não encontrado' });
   const { op_stage, notes, quantity, total_amount, toIndex } = req.body || {};
-  // Valida antes de mexer em etapa/estoque, para não aplicar metade do PATCH.
-  if (total_amount !== undefined && !(Number.isFinite(Number(total_amount)) && Number(total_amount) >= 0)) {
-    return res.status(400).json({ ok: false, error: 'Valor do pedido inválido: informe um número maior ou igual a zero.' });
-  }
 
-  let moveResult = null;
-  if (op_stage !== undefined && op_stage !== cur.op_stage) {
-    try {
-      moveResult = moveKanbanCard({
-        board: 'operational',
-        entityId: cur.id,
-        toStage: String(op_stage),
-        toIndex: toIndex !== undefined ? toIndex : null,
-        actor: 'owner',
-      });
-    } catch (err) {
-      return res.status(err.statusCode || 400).json({ ok: false, error: err.message });
-    }
-  }
+  try {
+    const result = withTransaction(() => {
+      const findOrder = db.prepare('SELECT * FROM orders WHERE id = ?');
+      const cur = findOrder.get(req.params.id);
+      if (!cur) throw Object.assign(new Error('Pedido não encontrado.'), { statusCode: 404 });
 
-  if (notes !== undefined || quantity !== undefined || total_amount !== undefined) {
-    const nextQty = quantity !== undefined ? Math.max(1, Number(quantity) || 1) : cur.quantity;
-    const nextAmount = total_amount !== undefined ? Number(total_amount) : cur.total_amount;
-    const nextNotes = notes !== undefined ? String(notes) : cur.notes;
-    const latest = db.prepare('SELECT * FROM orders WHERE id = ?').get(cur.id);
-    const stockTouched = latest.product_id && ['reserved', 'deducted'].includes(latest.stock_state);
-    try {
-      db.exec('BEGIN');
-      // Quantidade mudou com estoque já reservado/baixado: desfaz o movimento da quantidade
-      // antiga e refaz com a nova (o retrato de composição/custo é refeito junto).
-      if (stockTouched && nextQty !== Number(latest.quantity)) {
-        applyOrderStockLifecycle(latest, 'canceled', { actor: 'owner', skipTransaction: true });
-        db.prepare('DELETE FROM order_item_snapshots WHERE order_id = ?').run(cur.id);
-        const reopened = { ...db.prepare('SELECT * FROM orders WHERE id = ?').get(cur.id), quantity: nextQty };
-        const redo = applyOrderStockLifecycle(reopened, 'created', { actor: 'owner', skipTransaction: true });
-        if (latest.stock_state === 'deducted' && redo.stockState !== 'deducted') {
-          applyOrderStockLifecycle({ ...reopened, stock_state: redo.stockState }, 'confirmed', { actor: 'owner', skipTransaction: true });
+      const nextQty = quantity !== undefined ? Math.max(1, Number(quantity) || 1) : cur.quantity;
+      const nextAmount = total_amount !== undefined ? Number(total_amount) : cur.total_amount;
+      if (total_amount !== undefined && (!Number.isFinite(nextAmount) || nextAmount < 0)) {
+        throw Object.assign(new Error('Valor do pedido inválido: informe um número maior ou igual a zero.'), { statusCode: 400 });
+      }
+      const nextNotes = notes !== undefined ? String(notes) : cur.notes;
+      const nextStage = op_stage !== undefined ? String(op_stage) : cur.op_stage;
+      const stageChanged = nextStage !== cur.op_stage;
+      const quantityChanged = nextQty !== cur.quantity;
+      const detailsChanged = quantityChanged || nextAmount !== cur.total_amount || nextNotes !== cur.notes;
+
+      if (toCents(nextAmount) !== toCents(cur.total_amount)) {
+        const financeEntry = getOrderFinanceEntry(cur.id);
+        if (Number(financeEntry?.paid_cents || 0) > 0 || cur.payment_status === 'paid' || cur.paid_at) {
+          throw Object.assign(new Error('Não é possível alterar o valor de um pedido com pagamento registrado.'), { statusCode: 409 });
         }
       }
-      db.prepare('UPDATE orders SET quantity = ?, total_amount = ?, notes = ?, updated_at = ? WHERE id = ?').run(
-        nextQty,
-        nextAmount,
-        nextNotes,
-        new Date().toISOString(),
-        cur.id
-      );
-      db.exec('COMMIT');
-    } catch (err) {
-      db.exec('ROLLBACK');
-      return res.status(400).json({ ok: false, error: err.message });
-    }
-    // Se houver título financeiro ainda sem pagamento, mantém o valor sincronizado
-    const entry = db.prepare("SELECT * FROM fin_entries WHERE origin_type = 'order' AND (order_id = ? OR origin_ref_id = ?)").get(cur.id, cur.id);
-    if (entry && Number(entry.paid_cents || 0) === 0 && entry.status !== 'canceled') {
-      db.prepare('UPDATE fin_entries SET amount_cents = ?, updated_at = ? WHERE id = ?').run(
-        Math.round(Number(nextAmount || 0) * 100),
-        new Date().toISOString(),
-        entry.id
-      );
-    }
-  }
 
-  const finalOrder = db.prepare('SELECT * FROM orders WHERE id = ?').get(cur.id);
-  res.json({ ok: true, ...finalOrder, paymentNotice: moveResult?.paymentNotice || null, stockRestored: moveResult?.stockRestored || false });
+      const move = () => moveKanbanCard({ board: 'operational', entityId: cur.id, toStage: nextStage, toIndex, actor: 'owner' });
+      // Cancelar devolve a quantidade original. As demais transições usam a quantidade editada.
+      let moveResult = stageChanged && nextStage === 'cancelado' ? move() : null;
+      if (detailsChanged) {
+        const current = findOrder.get(cur.id);
+        const stockOptions = { actor: 'owner', skipTransaction: true };
+        const changeStock = quantityChanged && ['reserved', 'deducted'].includes(current.stock_state);
+        if (changeStock) {
+          applyOrderStockLifecycle(current, 'canceled', stockOptions);
+          db.prepare('DELETE FROM order_item_snapshots WHERE order_id = ?').run(cur.id);
+        }
+        db.prepare('UPDATE orders SET quantity = ?, total_amount = ?, notes = ?, updated_at = ? WHERE id = ?').run(
+          nextQty, nextAmount, nextNotes, new Date().toISOString(), cur.id
+        );
+        if (changeStock) {
+          const edited = findOrder.get(cur.id);
+          const recreated = applyOrderStockLifecycle(edited, 'created', stockOptions);
+          if (current.stock_state === 'deducted' && recreated.stockState === 'reserved') {
+            applyOrderStockLifecycle({ ...edited, stock_state: recreated.stockState }, 'confirmed', stockOptions);
+          }
+        }
+      }
+      if (stageChanged && nextStage !== 'cancelado') moveResult = move();
+
+      const order = findOrder.get(cur.id);
+      if (detailsChanged) {
+        if (!moveResult || nextStage === 'cancelado') syncOrderToFinance(order);
+        recordKanbanHistory({
+          board: 'operational',
+          entityId: cur.id,
+          entityName: `${order.customer_name} · ${order.item_name}`,
+          fromStage: order.op_stage,
+          toStage: order.op_stage,
+          fromPosition: order.sort_order,
+          toPosition: order.sort_order,
+          note: 'Dados do pedido atualizados.',
+          meta: {
+            before: { quantity: cur.quantity, totalAmount: cur.total_amount, notes: cur.notes },
+            after: { quantity: order.quantity, totalAmount: order.total_amount, notes: order.notes },
+          },
+        });
+      }
+
+      return { ok: true, ...order, paymentNotice: moveResult?.paymentNotice || null, stockRestored: moveResult?.stockRestored || false };
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(err.statusCode || 400).json({ ok: false, error: err.message });
+  }
 });
 
 // --- Expenses (Motoboys, Insumos, Custos do Dia) ---
